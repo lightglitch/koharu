@@ -278,6 +278,8 @@
     "vertical": "縦書き"
   },
   "layers": {
+    "collapse": "{{name}}を折りたたむ",
+    "collapseAll": "すべて折りたたむ",
     "delete": "{{name}}を削除",
     "deleteAllText": "すべてのテキストレイヤーを削除",
     "deleteAllTextAction": "すべて削除",
@@ -285,6 +287,8 @@
     "deleteAllTextTitle": "すべてのテキストレイヤーを削除しますか？",
     "edit": "{{name}}を編集",
     "empty": "このページにはレイヤーがありません。",
+    "expand": "{{name}}を展開",
+    "expandAll": "すべて展開",
     "hide": "{{name}}を隠す",
     "hideAll": "すべてのレイヤーを非表示",
     "kinds": {

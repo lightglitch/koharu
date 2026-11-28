@@ -278,6 +278,8 @@
     "vertical": "Vertical"
   },
   "layers": {
+    "collapse": "Collapse {{name}}",
+    "collapseAll": "Collapse all",
     "delete": "Delete {{name}}",
     "deleteAllText": "Delete all text layers",
     "deleteAllTextAction": "Delete all",
@@ -285,6 +287,8 @@
     "deleteAllTextTitle": "Delete all text layers?",
     "edit": "Edit {{name}}",
     "empty": "No layers on this page.",
+    "expand": "Expand {{name}}",
+    "expandAll": "Expand all",
     "hide": "Hide {{name}}",
     "hideAll": "Hide all layers",
     "kinds": {

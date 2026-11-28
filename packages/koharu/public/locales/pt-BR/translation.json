@@ -278,6 +278,8 @@
     "vertical": "Vertical"
   },
   "layers": {
+    "collapse": "Recolher {{name}}",
+    "collapseAll": "Recolher tudo",
     "delete": "Excluir {{name}}",
     "deleteAllText": "Excluir todas as camadas de texto",
     "deleteAllTextAction": "Excluir todas",
@@ -285,6 +287,8 @@
     "deleteAllTextTitle": "Excluir todas as camadas de texto?",
     "edit": "Editar {{name}}",
     "empty": "Não há camadas nesta página.",
+    "expand": "Expandir {{name}}",
+    "expandAll": "Expandir tudo",
     "hide": "Ocultar {{name}}",
     "hideAll": "Ocultar todas as camadas",
     "kinds": {

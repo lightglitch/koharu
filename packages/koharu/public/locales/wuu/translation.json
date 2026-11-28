@@ -278,6 +278,8 @@
     "vertical": "竖排"
   },
   "layers": {
+    "collapse": "折叠 {{name}}",
+    "collapseAll": "统统折叠",
     "delete": "删除 {{name}}",
     "deleteAllText": "删除所有文字图层",
     "deleteAllTextAction": "全部删除",
@@ -285,6 +287,8 @@
     "deleteAllTextTitle": "删除所有文字图层？",
     "edit": "编辑 {{name}}",
     "empty": "箇页浪呒没图层。",
+    "expand": "展开 {{name}}",
+    "expandAll": "统统展开",
     "hide": "囥脱 {{name}}",
     "hideAll": "囥脱所有图层",
     "kinds": {

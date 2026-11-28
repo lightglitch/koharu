@@ -278,6 +278,8 @@
     "vertical": "세로쓰기"
   },
   "layers": {
+    "collapse": "{{name}} 접기",
+    "collapseAll": "모두 접기",
     "delete": "{{name}} 삭제",
     "deleteAllText": "모든 텍스트 레이어 삭제",
     "deleteAllTextAction": "모두 삭제",
@@ -285,6 +287,8 @@
     "deleteAllTextTitle": "모든 텍스트 레이어를 삭제할까요?",
     "edit": "{{name}} 편집",
     "empty": "이 페이지에는 레이어가 없습니다.",
+    "expand": "{{name}} 펼치기",
+    "expandAll": "모두 펼치기",
     "hide": "{{name}} 숨기기",
     "hideAll": "모든 레이어 숨기기",
     "kinds": {

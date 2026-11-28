@@ -278,6 +278,8 @@
     "vertical": "Vertical"
   },
   "layers": {
+    "collapse": "Contraer {{name}}",
+    "collapseAll": "Contraer todo",
     "delete": "Eliminar {{name}}",
     "deleteAllText": "Eliminar todas las capas de texto",
     "deleteAllTextAction": "Eliminar todas",
@@ -285,6 +287,8 @@
     "deleteAllTextTitle": "¿Eliminar todas las capas de texto?",
     "edit": "Editar {{name}}",
     "empty": "No hay capas en esta página.",
+    "expand": "Expandir {{name}}",
+    "expandAll": "Expandir todo",
     "hide": "Ocultar {{name}}",
     "hideAll": "Ocultar todas las capas",
     "kinds": {

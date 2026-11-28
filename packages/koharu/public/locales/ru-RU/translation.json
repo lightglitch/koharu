@@ -278,6 +278,8 @@
     "vertical": "Вертикально"
   },
   "layers": {
+    "collapse": "Свернуть {{name}}",
+    "collapseAll": "Свернуть всё",
     "delete": "Удалить {{name}}",
     "deleteAllText": "Удалить все текстовые слои",
     "deleteAllTextAction": "Удалить все",
@@ -285,6 +287,8 @@
     "deleteAllTextTitle": "Удалить все текстовые слои?",
     "edit": "Изменить {{name}}",
     "empty": "На этой странице нет слоёв.",
+    "expand": "Развернуть {{name}}",
+    "expandAll": "Развернуть всё",
     "hide": "Скрыть {{name}}",
     "hideAll": "Скрыть все слои",
     "kinds": {

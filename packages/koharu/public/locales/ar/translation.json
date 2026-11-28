@@ -278,6 +278,8 @@
     "vertical": "عمودي"
   },
   "layers": {
+    "collapse": "طي {{name}}",
+    "collapseAll": "طي الكل",
     "delete": "حذف {{name}}",
     "deleteAllText": "حذف كل طبقات النص",
     "deleteAllTextAction": "حذف الكل",
@@ -285,6 +287,8 @@
     "deleteAllTextTitle": "حذف كل طبقات النص؟",
     "edit": "تعديل {{name}}",
     "empty": "لا توجد طبقات في هذه الصفحة.",
+    "expand": "توسيع {{name}}",
+    "expandAll": "توسيع الكل",
     "hide": "إخفاء {{name}}",
     "hideAll": "إخفاء كل الطبقات",
     "kinds": {

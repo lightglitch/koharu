@@ -94,6 +94,11 @@ Code: `components/editor/LayersHeader.tsx` and
   comparing against the original.
 - **Delete every text layer.** A header button, after a confirmation with the
   count, deletes the unlocked text in one edit, so one Undo restores it.
+- **Fold a panel's layers.** A chevron on each row with children (a detected
+  panel, a balloon, a group) folds them away, as Photoshop's triangle folds a
+  group, and a header button folds or unfolds them all. Selecting a layer
+  inside a folded row, on the canvas for example, unfolds the rows round it.
+  The folds live in `LayersPanel.tsx` state only, not in the project.
 
 ### Interface (`packages/koharu`)
 

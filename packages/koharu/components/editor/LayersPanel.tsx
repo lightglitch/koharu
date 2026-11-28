@@ -16,6 +16,7 @@ import { useMutation } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
 import {
   Brush,
+  ChevronRight,
   createLucideIcon,
   Eye,
   EyeOff,
@@ -44,6 +45,7 @@ import {
   isTextLayer,
   outermostLayers,
   plainText,
+  walkLayers,
   type BlockLayer,
   type Drop,
   type Part,
@@ -60,16 +62,23 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@koharu/ui/components/t
 
 /** The page's layers topmost first, as Photoshop's Layers panel lists them, each with its depth:
  * the scene keeps them in reading order and draws the last on top. A block's clean-up and mask
- * are its own, shown on its row, not listed. */
-function displayedLayers(layers: Layer[], depth = 0): { placed: Placed; depth: number }[] {
+ * are its own, shown on its row, not listed, and a folded container's children aren't either. */
+function displayedLayers(
+  layers: Layer[],
+  folded: ReadonlySet<LayerId>,
+  depth = 0,
+): { placed: Placed; depth: number }[] {
   return layers.toReversed().flatMap((layer) => {
     const placed = { layer, ancestors: [] as Layer[] }
+    if (folded.has(layer.id)) return [{ placed, depth }]
     return [
       { placed, depth },
-      ...displayedLayers(layer.children ?? [], depth + 1).map(({ placed: child, depth }) => ({
-        placed: { layer: child.layer, ancestors: [layer, ...child.ancestors] },
-        depth,
-      })),
+      ...displayedLayers(layer.children ?? [], folded, depth + 1).map(
+        ({ placed: child, depth }) => ({
+          placed: { layer: child.layer, ancestors: [layer, ...child.ancestors] },
+          depth,
+        }),
+      ),
     ]
   })
 }
@@ -90,11 +99,40 @@ export function LayersPanel() {
     setExpandedLayer(selected.length === 1 ? (selected[0] ?? null) : null)
   }, [selected])
 
-  const rows = useMemo(() => (page ? displayedLayers(page.layers) : []), [page])
+  // Fork addition: the containers whose children are folded away, as Photoshop's triangle folds a
+  // group. Every container starts open, and a fold lasts while the panel is shown.
+  const [folded, setFolded] = useState<ReadonlySet<LayerId>>(new Set())
+  const rows = useMemo(() => (page ? displayedLayers(page.layers, folded) : []), [page, folded])
   const pickedPart = (layer: Layer) =>
     isBlockLayer(layer)
       ? (['cleanup', 'mask'] as const).find((part) => selected.includes(layer[part]?.id ?? ''))
       : undefined
+  // A layer selected inside a folded container, as a click on the canvas selects one, unfolds the
+  // containers round it, as Photoshop reveals a layer selected on the canvas. Only a change of
+  // selection does: an edit to the page keeps the folds.
+  const [revealed, setRevealed] = useState(selected)
+  if (revealed !== selected) {
+    setRevealed(selected)
+    const around = new Set(
+      walkLayers(page?.layers ?? [])
+        .filter(({ layer }) => selected.includes(layer.id) || pickedPart(layer))
+        .flatMap(({ ancestors }) => ancestors.map(({ id }) => id)),
+    )
+    if ([...folded].some((id) => around.has(id))) {
+      setFolded(new Set([...folded].filter((id) => !around.has(id))))
+    }
+  }
+  const foldable = page
+    ? walkLayers(page.layers)
+        .filter(({ layer }) => isContainer(layer) && (layer.children?.length ?? 0) > 0)
+        .map(({ layer }) => layer.id)
+    : []
+  const fold = (layer: LayerId) =>
+    setFolded((current) => {
+      const next = new Set(current)
+      if (!next.delete(layer)) next.add(layer)
+      return next
+    })
   // The topmost selected row scrolls into view; selecting more below it, as a range does, scrolls
   // nothing.
   const topmost = rows.find(
@@ -204,7 +242,12 @@ export function LayersPanel() {
 
   return (
     <div className='flex min-h-0 flex-1 flex-col'>
-      <LayersHeader layers={page.layers} />
+      <LayersHeader
+        layers={page.layers}
+        foldable={foldable.length > 0}
+        folded={foldable.length > 0 && foldable.every((id) => folded.has(id))}
+        onFoldAll={(fold) => setFolded(new Set(fold ? foldable : []))}
+      />
       <DndContext
         sensors={sensors}
         collisionDetection={pointerWithin}
@@ -232,6 +275,8 @@ export function LayersPanel() {
                   picked={pickedPart(layer)}
                   onPick={(part, toggle) => isBlockLayer(layer) && pickPart(layer, part, toggle)}
                   expanded={expandedLayer === layer.id}
+                  folded={foldable.includes(layer.id) ? folded.has(layer.id) : undefined}
+                  onFold={() => fold(layer.id)}
                   onSelect={(event) =>
                     selectLayer(layer.id, event.ctrlKey || event.metaKey, event.shiftKey)
                   }
@@ -267,6 +312,8 @@ function LayerRow({
   selected,
   picked,
   expanded,
+  folded,
+  onFold,
   onSelect,
   onPick,
   onToggle,
@@ -284,6 +331,9 @@ function LayerRow({
   /** The block's part selected for the brush, if one is. */
   picked: Part | undefined
   expanded: boolean
+  /** Whether its children are folded away; undefined when it has none to fold. */
+  folded: boolean | undefined
+  onFold: () => void
   onSelect: (event: MouseEvent<HTMLButtonElement>) => void
   onPick: (part: Part, toggle: boolean) => void
   onToggle: () => void
@@ -330,6 +380,22 @@ function LayerRow({
               aria-hidden='true'
               className={`pointer-events-none absolute inset-x-1 z-10 h-0.5 rounded-full bg-primary ${drop === 'after' ? '-top-px' : '-bottom-px'}`}
             />
+          )}
+          {folded === undefined ? (
+            <span aria-hidden='true' className='w-4 shrink-0' />
+          ) : (
+            <button
+              type='button'
+              aria-label={folded ? t('layers.expand', { name }) : t('layers.collapse', { name })}
+              aria-expanded={!folded}
+              className='grid h-6 w-4 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/25'
+              onClick={onFold}
+            >
+              <ChevronRight
+                data-open={!folded}
+                className='size-3 transition-transform duration-150 data-[open=true]:rotate-90 motion-reduce:transition-none'
+              />
+            </button>
           )}
           <button
             type='button'

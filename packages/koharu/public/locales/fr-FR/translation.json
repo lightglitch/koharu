@@ -278,6 +278,8 @@
     "vertical": "Vertical"
   },
   "layers": {
+    "collapse": "Réduire {{name}}",
+    "collapseAll": "Tout réduire",
     "delete": "Supprimer {{name}}",
     "deleteAllText": "Supprimer tous les calques de texte",
     "deleteAllTextAction": "Tout supprimer",
@@ -285,6 +287,8 @@
     "deleteAllTextTitle": "Supprimer tous les calques de texte ?",
     "edit": "Modifier {{name}}",
     "empty": "Aucun calque sur cette page.",
+    "expand": "Développer {{name}}",
+    "expandAll": "Tout développer",
     "hide": "Masquer {{name}}",
     "hideAll": "Masquer tous les calques",
     "kinds": {

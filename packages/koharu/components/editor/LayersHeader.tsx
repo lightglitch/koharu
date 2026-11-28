@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation } from '@tanstack/react-query'
-import { Eye, EyeOff, Trash2 } from 'lucide-react'
+import { ChevronsDownUp, ChevronsUpDown, Eye, EyeOff, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -25,7 +25,19 @@ import { Button } from '@koharu/ui/components/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@koharu/ui/components/tooltip'
 
 /** The Layers panel's own header: page-wide actions over the shown page's layers. */
-export function LayersHeader({ layers }: { layers: Layer[] }) {
+export function LayersHeader({
+  layers,
+  foldable,
+  folded,
+  onFoldAll,
+}: {
+  layers: Layer[]
+  /** Whether any container has children to fold. */
+  foldable: boolean
+  /** Whether every container with children is folded. */
+  folded: boolean
+  onFoldAll: (fold: boolean) => void
+}) {
   const { t } = useTranslation()
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   // The scene refuses an edit to a locked layer or anything inside one, and one refusal fails the
@@ -62,8 +74,27 @@ export function LayersHeader({ layers }: { layers: Layer[] }) {
     remove.mutate({ layers: texts.map((layer) => layer.id), gone })
   }
 
+  const foldLabel = folded ? t('layers.expandAll') : t('layers.collapseAll')
+
   return (
     <header className='flex h-8 shrink-0 items-center justify-end gap-0.5 border-b border-border/80 px-2'>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              variant='ghost'
+              size='icon-xs'
+              disabled={!foldable}
+              aria-label={foldLabel}
+              className='shadow-none'
+              onClick={() => onFoldAll(!folded)}
+            />
+          }
+        >
+          {folded ? <ChevronsUpDown /> : <ChevronsDownUp />}
+        </TooltipTrigger>
+        <TooltipContent side='bottom'>{foldLabel}</TooltipContent>
+      </Tooltip>
       <Tooltip>
         <TooltipTrigger
           render={
