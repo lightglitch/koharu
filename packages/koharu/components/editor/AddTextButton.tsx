@@ -17,16 +17,19 @@ const AFTER_DETECTION: readonly Stage[] = pipelineStages.filter((stage) => stage
 const BY_DEFAULT: readonly Stage[] = defaultStages.filter((stage) => stage !== 'detect')
 
 /** Makes the marked area a text block, for text detection missed, and runs the Run control's
- * ticked stages after detection on that block alone: OCR, clean-up, and translation by default. */
+ * ticked stages after detection on that block alone: OCR, clean-up, and translation when none is
+ * ticked, and none when detection alone is. */
 export function AddTextButton() {
   const { t } = useTranslation()
   const add = useMutation({
     mutationFn: async () => {
-      const block = await commands.addTextFromArea(t('area.addTextStep'))
+      const block = await commands.addTextFromArea()
       if (block === null) return
       const ticked = useKoharuStore.getState().processingStages
-      const stages = AFTER_DETECTION.filter((stage) => ticked.includes(stage))
-      await commands.runPipeline({ blocks: [block] }, stages.length ? stages : [...BY_DEFAULT])
+      const stages = ticked.length
+        ? AFTER_DETECTION.filter((stage) => ticked.includes(stage))
+        : BY_DEFAULT
+      if (stages.length) await commands.runPipeline({ blocks: [block] }, [...stages])
     },
   })
   return (
@@ -37,6 +40,7 @@ export function AddTextButton() {
             type='button'
             size='sm'
             className='h-7 text-[11px]'
+            disabled={add.isPending}
             onClick={() => add.mutate()}
           />
         }

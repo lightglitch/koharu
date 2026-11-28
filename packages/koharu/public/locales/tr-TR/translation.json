@@ -44,8 +44,7 @@
   },
   "area": {
     "addText": "Metin ekle",
-    "addTextHint": "Buraya metin ekle: Koharu işaretli alanı yeni bir metin olarak okur, temizler ve çevirir",
-    "addTextStep": "Alandan metin ekle"
+    "addTextHint": "Buraya metin ekle: Koharu işaretli alanı yeni bir metin olarak okur, temizler ve çevirir"
   },
   "canvas": {
     "empty": "Başlamak için bir sayfa seçin.",

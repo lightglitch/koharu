@@ -15,7 +15,6 @@ mod preferences;
 mod processing;
 mod project;
 mod scene;
-mod text_area;
 mod wheel;
 
 use serde::Serialize;
@@ -118,7 +117,7 @@ pub fn handler() -> impl Fn(Invoke<CefRuntime>) -> bool + Send + Sync + 'static 
         canvas::select,
         canvas::nudge,
         processing::fill,
-        text_area::add_text_from_area,
+        processing::add_text_from_area,
         canvas::deselect,
         clipboard::copy_text,
         wheel::show_wheel_tools,
@@ -207,7 +206,7 @@ pub fn bindings(types: &mut Types) -> Vec<Function> {
         canvas::select,
         canvas::nudge,
         processing::fill,
-        text_area::add_text_from_area,
+        processing::add_text_from_area,
         canvas::deselect,
         clipboard::copy_text,
         wheel::show_wheel_tools,

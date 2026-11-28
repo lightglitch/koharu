@@ -153,14 +153,17 @@ Code: `components/editor/LayersHeader.tsx` and
 - When detection misses text, select it with the Marquee or the Lasso and click
   **Add text** in the area bar (`components/editor/AddTextButton.tsx`, next to
   Generative Fill).
-- The `add_text_from_area` command (`commands/text_area.rs`) adds a block
-  whose source is the area's box and whose mask is the area, as one undo step.
-  It goes where upstream's Text block tool puts its block: in the balloon
-  under the area's middle, else in the panel, else on the page (`under`, a
-  copy of the tool's, since the canvas's needs its snapshot).
-- The interface then runs the Run control's ticked stages after detection
-  (OCR, clean-up, translation; all three when none is ticked) on that block
-  only.
+- The `add_text_from_area` command (`commands/processing.rs`) asks the canvas
+  for the step (`Canvas::text_from_area`), which builds it as the Text block
+  tool does (`add` in `koharu-canvas` `tools/block.rs`, one owner for both):
+  a block whose source is the area's box and whose mask is the area, in the
+  balloon under the area's middle, else in the panel, else on the page, as
+  the `add_text` undo step. The area is dropped first, so a second click adds
+  nothing, and the button is disabled while it works.
+- The interface then runs the Run control's ticked stages after detection on
+  that block only: OCR, clean-up and translation when none is ticked, and
+  none when only detection is.
+- Offered upstream as koharu-rs/koharu#1601 (issue #1600).
 - Upstream's marked area only feeds Generative Fill. Since 0.95 upstream has
   its own **Text block** tool (`koharu-canvas` `tools/block.rs`): it drags a
   rectangle, links the block to the balloon under it, and leaves reading and
