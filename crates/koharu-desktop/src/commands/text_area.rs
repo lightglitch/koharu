@@ -4,7 +4,8 @@
 use std::sync::Arc;
 
 use anyhow::Context as _;
-use koharu_scene::{Created, Edit, LayerId, Op};
+use koharu_scene::{Content, Created, Edit, Layer, LayerId, LayerKind, Op};
+use kurbo::{BezPath, Point, Shape as _};
 use serde_json::json;
 use tauri::State;
 
@@ -29,7 +30,26 @@ pub async fn add_text_from_area(
     };
     let editing = Arc::clone(&app);
     let block = tokio::task::spawn_blocking(move || -> anyhow::Result<LayerId> {
-        let above = editing.session()?.lock().project().page(page)?.layers.len();
+        // As upstream's text block tool (`koharu-canvas` `tools/block.rs`)
+        // places its block: in the balloon under the area's middle, else in
+        // the panel, else on the page, above what's already there.
+        let (parent, above) = {
+            let session = editing.session()?;
+            let session = session.lock();
+            let project = session.project();
+            let layers = &project.page(page)?.layers;
+            let middle = Point::new(
+                f64::from(rect.x) + f64::from(rect.width) / 2.0,
+                f64::from(rect.y) + f64::from(rect.height) / 2.0,
+            );
+            match [LayerKind::Balloon, LayerKind::Panel]
+                .into_iter()
+                .find_map(|kind| under(layers, kind, middle))
+            {
+                Some(holder) => (Some(holder.id), holder.children.len()),
+                None => (None, layers.len()),
+            }
+        };
         let source = json!({
             "frame": {"box": {"bounds": {
                 "x": rect.x,
@@ -46,6 +66,7 @@ pub async fn add_text_from_area(
                 "op": "add_layer",
                 "id": "$area",
                 "page": page,
+                "parent": parent,
                 "index": above,
                 "layer": {"kind": "block", "role": "text", "source": source},
             }))?,
@@ -71,4 +92,27 @@ pub async fn add_text_from_area(
     .await??;
     app.screen.deselect();
     Ok(Some(block))
+}
+
+/// The topmost unlocked layer of `kind` whose outline holds `at`, as the
+/// text block tool's `under` finds it.
+fn under(layers: &[Layer], kind: LayerKind, at: Point) -> Option<&Layer> {
+    layers
+        .iter()
+        .rev()
+        .filter(|layer| !layer.locked)
+        .find_map(|layer| {
+            under(&layer.children, kind, at).or_else(|| {
+                let outline = match &layer.content {
+                    Content::Panel(panel) => Some(&panel.outline),
+                    Content::Balloon(balloon) => Some(&balloon.outline),
+                    _ => None,
+                };
+                (layer.kind() == kind
+                    && outline
+                        .and_then(|outline| BezPath::from_svg(outline.as_str()).ok())
+                        .is_some_and(|outline| outline.contains(at)))
+                .then_some(layer)
+            })
+        })
 }

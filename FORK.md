@@ -155,6 +155,9 @@ Code: `components/editor/LayersHeader.tsx` and
   Generative Fill).
 - The `add_text_from_area` command (`commands/text_area.rs`) adds a block
   whose source is the area's box and whose mask is the area, as one undo step.
+  It goes where upstream's Text block tool puts its block: in the balloon
+  under the area's middle, else in the panel, else on the page (`under`, a
+  copy of the tool's, since the canvas's needs its snapshot).
 - The interface then runs the Run control's ticked stages after detection
   (OCR, clean-up, translation; all three when none is ticked) on that block
   only.
