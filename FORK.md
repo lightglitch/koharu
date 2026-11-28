@@ -187,7 +187,8 @@ Code: `components/editor/LayersHeader.tsx` and
   is cleared on the target, so it follows its style as the source does. The
   box, its position, the words, and vertical orientation stay.
 - `FormatPainterBar.tsx`, at the canvas's foot while the tool is on, says
-  what to click, then shows the style held as an "Aa" preview, with
+  what to click, then shows the style held as an "Aa" preview beside its
+  font's name (a catalog font is in the renderer only), with
   **Apply to selected (N)** and a × (or Esc) to drop it. Another tool drops
   it too, except the Hand, which Space holds for a moment.
 

@@ -90,26 +90,31 @@ export function FormatPainterBar() {
   )
 }
 
-/** "Aa" in the style held: its face, its fill, and its outline, on a grey either shows on. */
+/** "Aa" in the style held: its weight, slant, fill, and outline, on a grey either shows on, and
+ * its font's name. The name, not the face: a font from the catalog is loaded into the renderer
+ * only, so the web view would draw another one in its place. */
 function Preview({ copied }: { copied: Copied }) {
   const styles = useProject().data?.meta.styles
   const chars = copied.style.chars ?? {}
   const face = faceOf(copied.text, styles)
+  const family = chars.family ?? face.family
   const stroke = chars.stroke && (chars.stroke_width ?? 1) > 0 ? toHex(chars.stroke) : null
   return (
-    <span
-      aria-hidden='true'
-      className='grid h-7 w-9 shrink-0 place-items-center rounded-md bg-[#8a8a8a] text-[17px] leading-none'
-      style={{
-        fontFamily: chars.family ?? face.family ?? undefined,
-        fontWeight: chars.weight ?? face.weight ?? 400,
-        fontStyle: (chars.italic ?? face.italic) ? 'italic' : 'normal',
-        color: toHex(chars.fill ?? [0, 0, 0, 1]),
-        WebkitTextStroke: stroke ? `3px ${stroke}` : undefined,
-        paintOrder: 'stroke fill',
-      }}
-    >
-      Aa
-    </span>
+    <>
+      <span
+        aria-hidden='true'
+        className='grid h-7 w-9 shrink-0 place-items-center rounded-md bg-[#8a8a8a] text-[17px] leading-none'
+        style={{
+          fontWeight: chars.weight ?? face.weight ?? 400,
+          fontStyle: (chars.italic ?? face.italic) ? 'italic' : 'normal',
+          color: toHex(chars.fill ?? [0, 0, 0, 1]),
+          WebkitTextStroke: stroke ? `3px ${stroke}` : undefined,
+          paintOrder: 'stroke fill',
+        }}
+      >
+        Aa
+      </span>
+      {family && <span className='max-w-32 shrink-0 truncate text-muted-foreground'>{family}</span>}
+    </>
   )
 }
