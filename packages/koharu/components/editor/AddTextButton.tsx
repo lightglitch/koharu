@@ -16,9 +16,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@koharu/ui/components/t
 const AFTER_DETECTION: readonly Stage[] = pipelineStages.filter((stage) => stage !== 'detect')
 const BY_DEFAULT: readonly Stage[] = defaultStages.filter((stage) => stage !== 'detect')
 
-/** Makes the marked area a text block, for text detection missed, and runs the Run control's
+/** Makes the marked area a text block, for text detection missed, measures it as detection
+ * measures the text it finds, its size, colours, outline, and font, and runs the Run control's
  * ticked stages after detection on that block alone: OCR, clean-up, and translation when none is
- * ticked, and none when detection alone is. */
+ * ticked. */
 export function AddTextButton() {
   const { t } = useTranslation()
   const add = useMutation({
@@ -26,10 +27,10 @@ export function AddTextButton() {
       const block = await commands.addTextFromArea()
       if (block === null) return
       const ticked = useKoharuStore.getState().processingStages
-      const stages = ticked.length
+      const after = ticked.length
         ? AFTER_DETECTION.filter((stage) => ticked.includes(stage))
         : BY_DEFAULT
-      if (stages.length) await commands.runPipeline({ blocks: [block] }, [...stages])
+      await commands.runPipeline({ blocks: [block] }, ['detect', ...after])
     },
   })
   return (

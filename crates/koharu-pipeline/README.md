@@ -35,9 +35,13 @@ only.
   locked or in a locked layer, and detection leaves a locked layer with the
   panels and balloons holding it, and adds no second block over a block it
   leaves.
-- **A request that can't run fails at once**: no stages, detection on blocks, a
-  stage other than inpainting on an area, or a page or block the project
-  doesn't hold.
+- **A request that can't run fails at once**: no stages, a stage other than
+  inpainting on an area, or a page or block the project doesn't hold.
+- **Detection on blocks measures them** (fork addition; upstream refuses it):
+  it finds nothing new and leaves the page's other layers, but gives each
+  block what it gives a block it adds, its source's frame, direction, size,
+  fill, and outline from its mask over the scan, and its font reading, for a
+  block it didn't find, such as one added over text it missed.
 - **What a run told** is kept in order as it's told, the last event saying how
   it ended, so a caller that looks late still sees everything, as ComfyUI keeps
   a prompt's history [ComfyUI routes].

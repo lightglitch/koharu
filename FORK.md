@@ -160,9 +160,19 @@ Code: `components/editor/LayersHeader.tsx` and
   balloon under the area's middle, else in the panel, else on the page, as
   the `add_text` undo step. The area is dropped first, so a second click adds
   nothing, and the button is disabled while it works.
-- The interface then runs the Run control's ticked stages after detection on
-  that block only: OCR, clean-up and translation when none is ticked, and
-  none when only detection is.
+- The interface then runs Detect on that block only, which measures it as
+  detection measures the text it finds (below), then the Run control's ticked
+  stages after detection: OCR, clean-up and translation when none is ticked.
+- **Detection on blocks measures them** (`stages/detect/measure.rs`; the
+  refusal in `scheduler/run.rs` `Plan::new` is lifted). Upstream refuses
+  Detect on a block target. The fork finds nothing new and leaves the page's
+  other layers; each block gets what page detection gives the blocks it adds
+  (`layers::block`): its source's frame, turn, direction, size, fill and
+  outline, measured by `Lettering::typography` from its mask over the scan,
+  and the font model's kernel reading in `koharu.detection`, which placement
+  picks the face by. Without it, a block added by hand was lettered in the
+  defaults. The mask stands in for the glyph mask, which the typography
+  closes into the text's region anyway.
 - Offered upstream as koharu-rs/koharu#1601 (issue #1600).
 - Upstream's marked area only feeds Generative Fill. Since 0.95 upstream has
   its own **Text block** tool (`koharu-canvas` `tools/block.rs`): it drags a
