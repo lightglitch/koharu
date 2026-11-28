@@ -35,7 +35,6 @@ export function AddTextButton() {
         render={
           <Button
             type='button'
-            variant='secondary'
             size='sm'
             className='h-7 text-[11px]'
             onClick={() => add.mutate()}
