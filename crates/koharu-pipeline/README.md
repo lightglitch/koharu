@@ -22,7 +22,7 @@ only.
 | Target | Stages | For |
 |---|---|---|
 | the project, or some pages | any of detect, recognize, inpaint, and translate | one click; detection again with new thresholds |
-| some blocks | recognize, inpaint, and translate | reading a block you drew; translating again after fixing a line |
+| some blocks | detect, recognize, inpaint, and translate | measuring and reading a block you drew; translating again after fixing a line |
 | a painted area | inpaint, with an optional prompt, onto a raster or a clean-up it names, or a new raster | the remove brush, as Photoshop's Content-Aware Fill [Photoshop Content-Aware Fill] and Generative Fill [Photoshop Generative Fill] fill a selection |
 
 - **A run starts fresh.** It runs every stage it's given on everything it
