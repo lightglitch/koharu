@@ -16,11 +16,11 @@ use crate::{
 
 /// Gives each of the run's blocks on the page what detection gives a block
 /// it adds: its source's frame, turn, direction, size, fill, and outline,
-/// measured from its mask over the page, and the font model's reading of its
-/// kernels, which placement picks its style by. The mask is the lettering's
-/// glyphs to the typography, which closes it into the block they stand in, so
-/// a mask drawn round the text, rather than over its glyphs, serves as well.
-/// Its text, translation, mask, and clean-up stay.
+/// measured from the glyphs its mask holds over the page, and the font
+/// model's reading of its kernels, which placement picks its style by. The
+/// typography reads the lines' tilt and direction from its mask's shape, so it
+/// measures the glyphs, as a detection's mask holds them, and not the area
+/// marked round them. Its text, translation, mask, and clean-up stay.
 pub(super) async fn measure(task: &Task, config: &PipelineConfig) -> anyhow::Result<()> {
     let member = &task.members[0];
     let read = member.clone();
@@ -63,8 +63,13 @@ pub(super) async fn measure(task: &Task, config: &PipelineConfig) -> anyhow::Res
             }
         }
         let typography: Vec<Option<Typography>> = letterings
-            .par_iter()
-            .map(|lettering| lettering.typography(&pixels))
+            .par_iter_mut()
+            .map(|lettering| {
+                if let Some(glyphs) = lettering.mask.glyphs(&pixels) {
+                    lettering.mask = glyphs;
+                }
+                lettering.typography(&pixels)
+            })
             .collect();
         let crops = layers::crops(&letterings, &pixels);
         Ok(Some((ids, letterings, typography, crops)))

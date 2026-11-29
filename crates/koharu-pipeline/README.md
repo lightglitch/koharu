@@ -40,7 +40,7 @@ only.
 - **Detection on blocks measures them** (fork addition; upstream refuses it):
   it finds nothing new and leaves the page's other layers, but gives each
   block what it gives a block it adds, its source's frame, direction, size,
-  fill, and outline from its mask over the scan, and its font reading, for a
+  fill, and outline from the glyphs in its mask, and its font reading, for a
   block it didn't find, such as one added over text it missed.
 - **What a run told** is kept in order as it's told, the last event saying how
   it ended, so a caller that looks late still sees everything, as ComfyUI keeps

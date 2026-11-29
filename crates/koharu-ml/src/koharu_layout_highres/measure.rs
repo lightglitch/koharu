@@ -221,6 +221,75 @@ impl Lettering {
     }
 }
 
+impl Mask {
+    /// The glyphs in an area marked round lettering, as a detection's mask
+    /// holds them: `typography` reads the lines' tilt and direction from its
+    /// mask's shape, which a marked area's outline, upright or drawn by
+    /// hand, doesn't share. They are the ink `ink` finds in the area, without
+    /// the parts reaching its edge, a balloon's border or art running on past
+    /// the lettering, unless that's all the ink. `None` when it holds none.
+    pub fn glyphs(&self, page: &RgbImage) -> Option<Mask> {
+        // No reach, so the crop is the area's own box on the page.
+        let (_, ink, [left, top], _) = ink(self, page, 0, None)?;
+        let (width, height) = (self.width, self.height);
+        let inside = |x: i64, y: i64| {
+            (0..i64::from(width)).contains(&x)
+                && (0..i64::from(height)).contains(&y)
+                && self.pixels[(y * i64::from(width) + x) as usize] != 0
+        };
+        let (dx, dy) = (self.x - left, self.y - top);
+        let found = GrayImage::from_fn(width, height, |x, y| {
+            let inked = ink
+                .get_pixel_checked(x + dx, y + dy)
+                .is_some_and(|pixel| pixel.0[0] != 0);
+            Luma([if inked && inside(x.into(), y.into()) {
+                255
+            } else {
+                0
+            }])
+        });
+        if found.pixels().all(|pixel| pixel.0[0] == 0) {
+            return None;
+        }
+        let parts = connected_components(&found, Connectivity::Eight, Luma([0]));
+        let labels = parts.pixels().map(|part| part.0[0]).max().unwrap_or(0) as usize + 1;
+        let mut reaches = vec![false; labels];
+        for (x, y, part) in parts.enumerate_pixels() {
+            let (x, y) = (i64::from(x), i64::from(y));
+            if part.0[0] != 0
+                && [(-1, 0), (1, 0), (0, -1), (0, 1)]
+                    .iter()
+                    .any(|(across, down)| !inside(x + across, y + down))
+            {
+                reaches[part.0[0] as usize] = true;
+            }
+        }
+        let kept: Vec<u8> = parts
+            .pixels()
+            .map(|part| {
+                let part = part.0[0];
+                if part != 0 && !reaches[part as usize] {
+                    255
+                } else {
+                    0
+                }
+            })
+            .collect();
+        let pixels = if kept.iter().any(|&value| value != 0) {
+            kept
+        } else {
+            found.into_raw()
+        };
+        Some(Mask {
+            x: self.x,
+            y: self.y,
+            width,
+            height,
+            pixels,
+        })
+    }
+}
+
 /// How broad `ink`'s lines, not all blank, are across at `tilt`: the median of
 /// those at least as broad as the median line. A line is as broad as its
 /// broadest glyph, and kana are narrower than the em kanji fill: in a text
@@ -1344,6 +1413,68 @@ mod tests {
             .map(|row| bar(-12.0, 28.0 * row as f32, 24.0, 24.0))
             .collect();
         let turned = tilt(solid, 12.0);
+        assert!((turned - 12.0).abs() < 1.0, "turned {turned}°");
+    }
+
+    #[test]
+    fn a_marked_area_measures_by_its_glyphs_not_its_outline() {
+        use imageproc::{drawing::draw_polygon_mut, point::Point};
+
+        use crate::koharu_layout_highres::Kind;
+
+        // A column of five 24-pixel glyphs turned 12° clockwise about its
+        // top centre on a 1024-pixel page, and a balloon's border running
+        // down through the area marked round it.
+        let mut page = RgbImage::from_pixel(1024, 1024, Rgb([255, 255, 255]));
+        let (sin, cos) = 12f32.to_radians().sin_cos();
+        for row in 0..5 {
+            let top = 28.0 * row as f32;
+            let corners = [
+                (-12.0, top),
+                (12.0, top),
+                (12.0, top + 24.0),
+                (-12.0, top + 24.0),
+            ];
+            let points = corners.map(|(x, y)| {
+                Point::new(
+                    (500.0 + x * cos - y * sin).round() as i32,
+                    (400.0 + x * sin + y * cos).round() as i32,
+                )
+            });
+            draw_polygon_mut(&mut page, &points, Rgb([0, 0, 0]));
+        }
+        for y in 300..700 {
+            for x in 545..548 {
+                page.put_pixel(x, y, Rgb([0, 0, 0]));
+            }
+        }
+        let area = Mask {
+            x: 430,
+            y: 380,
+            width: 130,
+            height: 180,
+            pixels: vec![255; 130 * 180],
+        };
+        let tilt = |mask: Mask| {
+            Lettering {
+                kind: Kind::Text,
+                score: 1.0,
+                bbox: [430.0, 380.0, 560.0, 560.0],
+                mask,
+                bubble: None,
+                panel: None,
+                room: None,
+            }
+            .typography(&page)
+            .expect("the area holds ink")
+            .tilt
+        };
+        // The area's own outline is upright.
+        assert_eq!(tilt(area.clone()), 0.0);
+        let glyphs = area.glyphs(&page).expect("the area holds ink");
+        // The border reaching the area's edge is left out.
+        assert!((545..548).all(|x| glyphs.pixels[(100 * 130 + x - 430) as usize] == 0));
+        let turned = tilt(glyphs);
         assert!((turned - 12.0).abs() < 1.0, "turned {turned}°");
     }
 
