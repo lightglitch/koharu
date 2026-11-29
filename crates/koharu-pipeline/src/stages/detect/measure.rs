@@ -11,7 +11,7 @@ use serde_json::json;
 use super::{Detection, kernels, layers};
 use crate::{
     PipelineConfig, Stage,
-    stages::{Task, action, key},
+    stages::{Task, action, key, writable},
 };
 
 /// Gives each of the run's blocks on the page what detection gives a block
@@ -85,8 +85,9 @@ pub(super) async fn measure(task: &Task, config: &PipelineConfig) -> anyhow::Res
             let project = session.project();
             let mut ops = Vec::new();
             for (at, id) in ids.iter().enumerate() {
-                // A block removed meanwhile is measured no more.
-                if project.layer(*id).is_err() {
+                // A block removed or locked meanwhile is measured no more:
+                // the scene refuses the page's whole edit for one locked write.
+                if writable(&project, *id).is_none() {
                     continue;
                 }
                 ops.extend(measured(
@@ -104,7 +105,9 @@ pub(super) async fn measure(task: &Task, config: &PipelineConfig) -> anyhow::Res
 
 /// The ops giving block `id` what detection gives the block it adds for
 /// `lettering`: its source as `layers::block` makes it, merged over the
-/// block's, which keeps its text, and the record of its detection.
+/// block's, which keeps its text, and the record of its detection. The box
+/// replaces a path frame, which a reshaped block has; the patch clears the
+/// path, as `Frame` asks of a patch switching its variant.
 fn measured(
     id: LayerId,
     lettering: &Lettering,
@@ -112,7 +115,8 @@ fn measured(
     kernels: Option<&layers::Kernels>,
     model: &str,
 ) -> anyhow::Result<Vec<Op>> {
-    let source = layers::block(lettering, typography)["source"].take();
+    let mut source = layers::block(lettering, typography)["source"].take();
+    source["frame"]["path"] = serde_json::Value::Null;
     let detection = Detection {
         score: lettering.score,
         kernels: kernels.map(layers::rounded).unwrap_or_default(),
@@ -139,4 +143,64 @@ fn measured(
             value: Some(action("c2pa.edited", model, parameters)),
         },
     ])
+}
+
+#[cfg(test)]
+mod tests {
+    use anyhow::{Context as _, Result};
+    use koharu_ml::koharu_layout_highres::{Kind, Lettering, Mask};
+    use koharu_scene::{Content, Edit, Frame, Session};
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn measuring_a_reshaped_block_gives_it_a_box_for_its_path() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let mut session =
+            Session::create(dir.path().join("test.khr"), koharu_scene::Meta::default())?;
+        session.apply(Edit {
+            label: "test".to_owned(),
+            ops: serde_json::from_value(json!([
+                {"op": "add_page", "id": "$p", "index": 0, "size": {"width": 400, "height": 400}},
+                {"op": "add_layer", "page": "$p", "index": 0, "layer": {"kind": "block",
+                    "source": {"content": "kept", "frame": {"path": {
+                        "path": "M20 20 L60 20 L60 140 L20 140 Z",
+                    }}}}},
+            ]))?,
+        })?;
+        let project = session.project();
+        let page = project.pages().next().context("a page")?.id;
+        let (id, _) = project
+            .blocks(page)?
+            .into_iter()
+            .next()
+            .context("a block")?;
+        let lettering = Lettering {
+            kind: Kind::Text,
+            score: 1.0,
+            bbox: [20.0, 20.0, 60.0, 140.0],
+            mask: Mask {
+                x: 20,
+                y: 20,
+                width: 0,
+                height: 0,
+                pixels: Vec::new(),
+            },
+            bubble: None,
+            panel: None,
+            room: None,
+        };
+        session.apply(Edit {
+            label: "detect".to_owned(),
+            ops: measured(id, &lettering, None, None, "test")?,
+        })?;
+        let project = session.project();
+        let Content::Block(block) = &project.layer(id)?.content else {
+            anyhow::bail!("a block");
+        };
+        assert!(matches!(block.source.frame, Frame::Box { .. }));
+        assert_eq!(block.source.content, "kept".into());
+        Ok(())
+    }
 }
