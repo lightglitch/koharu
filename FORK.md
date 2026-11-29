@@ -172,9 +172,11 @@ Code: `components/editor/LayersHeader.tsx` and
   reading in `koharu.detection`, which placement picks the face by. Without
   it, a block added by hand was lettered in the defaults. The typography
   reads the lines' tilt and direction from its mask's shape, so it's given
-  the glyphs in the block's mask (`Mask::glyphs` in `koharu-ml`: the scan's
-  ink there, without the parts reaching the mask's edge, such as a
-  balloon's border), not the marked area, which reads as upright.
+  the glyphs in the block's mask (`Mask::glyphs` in `koharu-ml`: the parts
+  of the scan's dark or light side there that don't reach the mask's edge,
+  such as a balloon's border, the side with more glyph-sized parts, so white
+  lettering in a black balloon counts), and their extent as its box, not the
+  marked area, which reads as upright.
 - Offered upstream as koharu-rs/koharu#1601 (issue #1600).
 - Upstream's marked area only feeds Generative Fill. Since 0.95 upstream has
   its own **Text block** tool (`koharu-canvas` `tools/block.rs`): it drags a

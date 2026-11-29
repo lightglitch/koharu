@@ -66,6 +66,21 @@ pub(super) async fn measure(task: &Task, config: &PipelineConfig) -> anyhow::Res
             .par_iter_mut()
             .map(|lettering| {
                 if let Some(glyphs) = lettering.mask.glyphs(&pixels) {
+                    // The glyphs' extent, as a detection's box is: the
+                    // block's box turned by their tilt must fit in it.
+                    let Mask { x, y, width, .. } = glyphs;
+                    let (mut low, mut high) = ([u32::MAX; 2], [0; 2]);
+                    for (at, _) in glyphs
+                        .pixels
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, value)| **value != 0)
+                    {
+                        let at = [x + at as u32 % width, y + at as u32 / width];
+                        low = [low[0].min(at[0]), low[1].min(at[1])];
+                        high = [high[0].max(at[0] + 1), high[1].max(at[1] + 1)];
+                    }
+                    lettering.bbox = [low[0], low[1], high[0], high[1]].map(|edge| edge as f32);
                     lettering.mask = glyphs;
                 }
                 lettering.typography(&pixels)

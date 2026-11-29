@@ -225,9 +225,15 @@ impl Mask {
     /// The glyphs in an area marked round lettering, as a detection's mask
     /// holds them: `typography` reads the lines' tilt and direction from its
     /// mask's shape, which a marked area's outline, upright or drawn by
-    /// hand, doesn't share. They are the ink `ink` finds in the area, without
-    /// the parts reaching its edge, a balloon's border or art running on past
-    /// the lettering, unless that's all the ink. `None` when it holds none.
+    /// hand, doesn't share. They are the parts of one side of `ink`'s split
+    /// in the area that don't reach its edge, as a balloon's border or art
+    /// running on past the lettering does. The side is the one with more
+    /// parts at least a tenth the size of its largest, glyphs standing apart,
+    /// `ink`'s own on a tie: a marked area can hold more of a dark balloon
+    /// than of the page round it, so `ink` takes the balloon for ink and
+    /// light lettering inside it for paper, while the balloon stands as one
+    /// part. All of `ink`'s side when neither has a part; `None` when the
+    /// area holds no ink.
     pub fn glyphs(&self, page: &RgbImage) -> Option<Mask> {
         // No reach, so the crop is the area's own box on the page.
         let (_, ink, [left, top], _) = ink(self, page, 0, None)?;
@@ -238,44 +244,63 @@ impl Mask {
                 && self.pixels[(y * i64::from(width) + x) as usize] != 0
         };
         let (dx, dy) = (self.x - left, self.y - top);
-        let found = GrayImage::from_fn(width, height, |x, y| {
-            let inked = ink
-                .get_pixel_checked(x + dx, y + dy)
-                .is_some_and(|pixel| pixel.0[0] != 0);
-            Luma([if inked && inside(x.into(), y.into()) {
-                255
-            } else {
-                0
-            }])
-        });
-        if found.pixels().all(|pixel| pixel.0[0] == 0) {
-            return None;
-        }
-        let parts = connected_components(&found, Connectivity::Eight, Luma([0]));
-        let labels = parts.pixels().map(|part| part.0[0]).max().unwrap_or(0) as usize + 1;
-        let mut reaches = vec![false; labels];
-        for (x, y, part) in parts.enumerate_pixels() {
-            let (x, y) = (i64::from(x), i64::from(y));
-            if part.0[0] != 0
-                && [(-1, 0), (1, 0), (0, -1), (0, 1)]
-                    .iter()
-                    .any(|(across, down)| !inside(x + across, y + down))
-            {
-                reaches[part.0[0] as usize] = true;
-            }
-        }
-        let kept: Vec<u8> = parts
-            .pixels()
-            .map(|part| {
-                let part = part.0[0];
-                if part != 0 && !reaches[part as usize] {
+        let side = |inked: bool| {
+            GrayImage::from_fn(width, height, |x, y| {
+                let is_ink = ink
+                    .get_pixel_checked(x + dx, y + dy)
+                    .is_some_and(|pixel| pixel.0[0] != 0);
+                Luma([if is_ink == inked && inside(x.into(), y.into()) {
                     255
                 } else {
                     0
-                }
+                }])
             })
-            .collect();
-        let pixels = if kept.iter().any(|&value| value != 0) {
+        };
+        // The side's parts that don't reach the area's edge, and how many of
+        // them are at least a tenth the size of the largest.
+        let apart = |found: &GrayImage| {
+            let parts = connected_components(found, Connectivity::Eight, Luma([0]));
+            let labels = parts.pixels().map(|part| part.0[0]).max().unwrap_or(0) as usize + 1;
+            let (mut reaches, mut sizes) = (vec![false; labels], vec![0u32; labels]);
+            for (x, y, part) in parts.enumerate_pixels() {
+                let part = part.0[0] as usize;
+                if part == 0 {
+                    continue;
+                }
+                sizes[part] += 1;
+                let (x, y) = (i64::from(x), i64::from(y));
+                if [(-1, 0), (1, 0), (0, -1), (0, 1)]
+                    .iter()
+                    .any(|(across, down)| !inside(x + across, y + down))
+                {
+                    reaches[part] = true;
+                }
+            }
+            let kept = |part: usize| part != 0 && !reaches[part];
+            let largest = (1..labels)
+                .filter(|&part| kept(part))
+                .map(|part| sizes[part])
+                .max();
+            let count = largest.map_or(0, |largest| {
+                (1..labels)
+                    .filter(|&part| kept(part) && 10 * sizes[part] >= largest)
+                    .count()
+            });
+            let pixels: Vec<u8> = parts
+                .pixels()
+                .map(|part| if kept(part.0[0] as usize) { 255 } else { 0 })
+                .collect();
+            (count, pixels)
+        };
+        let found = side(true);
+        if found.pixels().all(|pixel| pixel.0[0] == 0) {
+            return None;
+        }
+        let (count, kept) = apart(&found);
+        let (other, other_kept) = apart(&side(false));
+        let pixels = if other > count {
+            other_kept
+        } else if count > 0 {
             kept
         } else {
             found.into_raw()
@@ -1476,6 +1501,87 @@ mod tests {
         assert!((545..548).all(|x| glyphs.pixels[(100 * 130 + x - 430) as usize] == 0));
         let turned = tilt(glyphs);
         assert!((turned - 12.0).abs() < 1.0, "turned {turned}°");
+    }
+
+    #[test]
+    fn light_lettering_in_a_dark_balloon_is_its_glyphs() {
+        use imageproc::{drawing::draw_polygon_mut, point::Point};
+
+        use crate::koharu_layout_highres::Kind;
+
+        // On a 1024-pixel page, a black oval turned 30° anticlockwise, and
+        // six white 30-by-40 glyphs along it, as a sound effect is lettered.
+        let mut page = RgbImage::from_pixel(1024, 1024, Rgb([255, 255, 255]));
+        let (sin, cos) = (-30f32).to_radians().sin_cos();
+        let onto = |(x, y): (f32, f32)| {
+            Point::new(
+                (500.0 + x * cos - y * sin).round() as i32,
+                (500.0 + x * sin + y * cos).round() as i32,
+            )
+        };
+        let oval: Vec<_> = (0..90)
+            .map(|step| {
+                let angle = (4.0 * step as f32).to_radians();
+                onto((170.0 * angle.cos(), 60.0 * angle.sin()))
+            })
+            .collect();
+        draw_polygon_mut(&mut page, &oval, Rgb([0, 0, 0]));
+        for glyph in 0..6 {
+            let left = -120.0 + 42.0 * glyph as f32;
+            let corners = [
+                (left, -20.0),
+                (left + 30.0, -20.0),
+                (left + 30.0, 20.0),
+                (left, 20.0),
+            ];
+            draw_polygon_mut(&mut page, &corners.map(onto), Rgb([255, 255, 255]));
+        }
+        // Marked round the oval with the page at the corners: more of the
+        // area is the oval than the page, which `ink` reads as the paper.
+        let area = Mask {
+            x: 340,
+            y: 380,
+            width: 330,
+            height: 240,
+            pixels: vec![255; 330 * 240],
+        };
+        let glyphs = area.glyphs(&page).expect("the area holds ink");
+        let (mut glyph, mut light) = (0, 0);
+        for (at, _) in glyphs
+            .pixels
+            .iter()
+            .enumerate()
+            .filter(|(_, value)| **value != 0)
+        {
+            let (x, y) = (
+                area.x + at as u32 % area.width,
+                area.y + at as u32 / area.width,
+            );
+            glyph += 1;
+            light += u32::from(page.get_pixel(x, y).0[0] > 128);
+        }
+        assert!(glyph > 0 && light == glyph, "{light} of {glyph} light");
+        let typography = Lettering {
+            kind: Kind::Text,
+            score: 1.0,
+            bbox: [340.0, 380.0, 670.0, 620.0],
+            mask: glyphs,
+            bubble: None,
+            panel: None,
+            room: None,
+        }
+        .typography(&page)
+        .expect("the area holds ink");
+        assert!(
+            (typography.tilt + 30.0).abs() < 1.0,
+            "turned {}°",
+            typography.tilt
+        );
+        assert!(
+            (typography.size - 40.0).abs() < 4.0,
+            "{} across",
+            typography.size
+        );
     }
 
     #[test]
