@@ -66,7 +66,7 @@ can't. The scene and the pipeline know nothing of tools.
 
 | Part | Model | Cite |
 |---|---|---|
-| request | the system prompt, Koharu's own and not a setting, since it describes Koharu's tools and project document, then the project's outline as a document ahead of the history, kept out of it, so the model sees only the project's latest state | |
+| request | the system prompt, Koharu's own and not a setting, since it describes Koharu's tools and project document, then the project's outline as a document ahead of the history, kept out of it, so the model sees only the project's latest state, with the page the app shows and the layers selected as the request began, so "this page" and "the selected text" name something | |
 | turns | as many model calls as the request takes: a run ends when the model answers without a tool call, or is stopped | |
 | arguments | every call is held to its tool's schema before it runs, and a call that doesn't fit is skipped with the reason, since a local model has no grammar holding it to the schema | |
 | corrections | a call whose arguments aren't a JSON object goes back to the model with what's wrong, and the third turn in a row with one fails the run; a call to a tool that isn't there goes back with the tools' names, and a run's third fails it | |

@@ -36,6 +36,15 @@ const WAIT: Duration = Duration::from_secs(30);
 /// The longer side of what `view_page` shows, as translation's sight is.
 const SIGHT: u32 = 1280;
 
+/// What the user has in front of them in the app as they ask: the page the
+/// canvas shows and the layers selected on it, so "this page" and "the
+/// selected text" name something. An MCP client has none.
+#[derive(Clone, Debug, Default)]
+pub struct Shown {
+    pub page: Option<PageId>,
+    pub selected: Vec<LayerId>,
+}
+
 /// What the tools work on: one open project, with the pipeline that runs its
 /// stages and the renderer that draws its pages.
 #[derive(Clone)]
@@ -75,11 +84,24 @@ impl Tools {
         ToolContext::default().with_scope(Arc::new(self.clone()))
     }
 
-    /// The project's outline, which goes with each of the agent's requests.
-    pub fn context(&self) -> anyhow::Result<Value> {
+    /// The project's outline, which goes with each of the agent's requests,
+    /// and what of it is `shown`: the page by its id and number, and the
+    /// layers selected.
+    pub fn context(&self, shown: &Shown) -> anyhow::Result<Value> {
         let answer = self.session.lock().query(Query::GetProject)?;
         let mut project = serde_json::to_value(answer)?;
         outline(&mut project);
+        if let Some(page) = shown.page {
+            let number = project["pages"]
+                .as_array()
+                .and_then(|pages| pages.iter().find(|each| each["id"] == json!(page)))
+                .map(|each| each["number"].clone());
+            project["shown"] = json!({
+                "page": page,
+                "number": number,
+                "selected": shown.selected,
+            });
+        }
         Ok(project)
     }
 }
@@ -640,11 +662,19 @@ mod tests {
         let third = add_page(&tools, 100, 100);
         add_page(&tools, 100, 100);
         let first = add_page(&tools, 100, 100);
-        let outline = tools.context().expect("the outline");
+        let outline = tools.context(&Shown::default()).expect("the outline");
+        assert!(outline.get("shown").is_none(), "{outline}");
         let pages = outline["pages"].as_array().expect("pages");
         let numbers: Vec<_> = pages.iter().map(|page| page["number"].clone()).collect();
         assert_eq!(numbers, [json!(1), json!(2), json!(3)]);
         assert_eq!(pages[0]["id"], json!(first));
+
+        let shown = Shown {
+            page: Some(third),
+            selected: Vec::new(),
+        };
+        let shown = &tools.context(&shown).expect("the outline")["shown"];
+        assert_eq!(*shown, json!({"page": third, "number": 3, "selected": []}));
 
         let mut context = tools.tool_context();
         let read = GetPage

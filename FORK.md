@@ -117,6 +117,23 @@ Code: `components/editor/LayersHeader.tsx` and
   scroll under the title past a fixed height, so many failures don't grow the
   panel over the canvas.
 
+### Agent (`crates/koharu-agent`)
+
+- **Pages are numbered.** The outline that goes with every request and
+  `get_page`'s answer give each page its `number` from 1 (`outline()` and
+  `GetPage` in `tools.rs`), and the system prompt (`PROMPT` in `agent.rs`)
+  says to find page N by it. With ids alone, a model asked for page 15
+  counted down the list and read page 11. MCP's `get_project` has them too.
+- **The agent knows what's shown.** `run_agent` (`commands/agent.rs`) tells
+  the agent the page the canvas shows and the layers selected on it
+  (`Screen::selection`) as each run starts (`Agent::set_shown`), and the
+  outline carries them as `shown`: its page's id and number, and the
+  selected layers. The prompt says a request naming no page, or saying this
+  page, is about it, so "clean the current page" or "remove the text in the
+  top left panel" work. The interface sends nothing new: the desktop holds
+  the shown page, and the canvas the selection. An MCP client has no
+  `shown`. Upstream's agent knows neither.
+
 ### Windows wheel tools
 
 - `crates/koharu-desktop/src/wheel.rs` adds Koharu's own tools to the Windows

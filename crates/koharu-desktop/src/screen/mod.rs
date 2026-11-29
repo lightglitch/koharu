@@ -299,6 +299,20 @@ impl Screen {
         receiver
     }
 
+    /// The layers selected on the canvas.
+    pub fn selection(&self) -> oneshot::Receiver<Vec<LayerId>> {
+        let (sender, receiver) = oneshot::channel();
+        self.change(move |main| {
+            let selected = main
+                .canvas
+                .as_ref()
+                .map_or_else(Vec::new, |canvas| canvas.selection().to_vec());
+            // The command waiting for it may be gone.
+            let _ = sender.send(selected);
+        });
+        receiver
+    }
+
     /// The step making the canvas's area a text block, with the block; the
     /// area is dropped. `None` while there's no area.
     pub fn text_from_area(

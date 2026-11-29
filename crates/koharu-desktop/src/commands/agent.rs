@@ -8,7 +8,7 @@ use std::sync::{
 };
 
 use anyhow::Context as _;
-use koharu_agent::{Agent, AgentConfig};
+use koharu_agent::{Agent, AgentConfig, Shown};
 use koharu_llm::{Context, Size};
 use serde::Serialize;
 use specta::Type;
@@ -35,7 +35,8 @@ pub enum AgentEvent {
 /// Runs `prompt` on the open project, in its conversation, in place of the
 /// run going, and answers the run's id at once; `on_event` hears the run's
 /// events and how it ended. The model connects inside the run, so closing
-/// the project stops a connection as it stops a run.
+/// the project stops a connection as it stops a run. The agent is told the
+/// page shown and the layers selected as the run starts.
 #[tauri::command]
 #[specta::specta]
 pub async fn run_agent(
@@ -50,8 +51,14 @@ pub async fn run_agent(
         .context("no agent model is set in the preferences")?;
     let span = tracing::info_span!("agent run", sentry.op = "agent.run", model,);
     let id = RUNS.fetch_add(1, Ordering::Relaxed) + 1;
+    // With no window to answer, nothing is selected.
+    let selected = app.screen.selection().await.unwrap_or_default();
     let mut project = app.project.lock();
     let project = project.as_mut().context("no project is open")?;
+    let shown = Shown {
+        page: project.page,
+        selected,
+    };
     let running = Arc::clone(&app);
     let task = tokio::spawn(
         async move {
@@ -60,6 +67,7 @@ pub async fn run_agent(
                 let conversation = conversation(&running, &model).await?;
                 let mut agent = conversation.lock().await;
                 agent.set_config(config);
+                agent.set_shown(shown);
                 anyhow::Ok(
                     agent
                         .run(&prompt, move |event| {
