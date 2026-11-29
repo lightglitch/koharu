@@ -133,7 +133,11 @@ struct EditArgs {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct RunArgs {
-    /// What the run works on.
+    /// What the run works on, as one of: "project" for every page;
+    /// {"pages": ["<page id>"]}, a list even for one page; {"blocks":
+    /// ["<block id>"]}; or {"area": {...}} for a painted area.
+    // Its shape spelled out: a model reading the variants alone sent a bare
+    // page id, then {"page": id}.
     target: Target,
     /// The stages to run; each page's run in the order detect, recognize,
     /// inpaint, translate.
