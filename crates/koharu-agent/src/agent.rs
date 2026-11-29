@@ -43,7 +43,8 @@ const PROMPT: &str = indoc! {"
     The project's state when the request began is the JSON file with id project; tool results report changes since.
     Use the provided tools whenever the user asks to inspect or change the project. Never claim a change succeeded unless its tool result says it succeeded.
     All project changes are revisioned and reversible. Do not ask for permission. Continue using tools until the request is complete or cannot be completed.
-    Do not invent identifiers. Preserve artwork and existing authored content unless the user asks to change them."};
+    Do not invent identifiers. Preserve artwork and existing authored content unless the user asks to change them.
+    Pages are numbered from 1 in the project's order, as the user numbers them: find page N by its number in the project file, never by counting."};
 
 /// `[agent]`: the agent's model and how much it reasons.
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]

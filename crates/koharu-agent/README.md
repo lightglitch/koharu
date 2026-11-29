@@ -18,8 +18,8 @@ can't. The scene and the pipeline know nothing of tools.
 
 | Tool | Does | Only reads |
 |---|---|---|
-| `get_project` | the pages in order, each with how many blocks it has and how many are translated | yes |
-| `get_page` | a page's size, its scan, and its layers nested in reading order: panels, balloons, and blocks, each block with its source and translation | yes |
+| `get_project` | the pages in order, each with its number from 1, how many blocks it has, and how many are translated | yes |
+| `get_page` | a page's number, size, scan, and its layers nested in reading order: panels, balloons, and blocks, each block with its source and translation | yes |
 | `get_layer` | one layer with all its values, and what's inside it as `get_page` answers it | yes |
 | `edit` | the scene's ops, applied as one undo step under a label, or not at all | no |
 | `run` | starts a pipeline run on the project, some pages, some blocks, or a painted area, and answers its id at once | no |
@@ -35,6 +35,9 @@ can't. The scene and the pipeline know nothing of tools.
   with what's wrong.
 - **Part of a text** is styled, or given ruby, by its spans, the whole text in order
   as `get_page` answers it, so a model counts no characters.
+- **Pages are numbered** from 1, as the user counts them, in the outline and
+  `get_page`'s answer: with ids alone, a model asked for page 15 counted down
+  the list and read page 11.
 - **What's sent whole is small.** The outline that goes with every request has
   each page's id and progress and no more, and `get_page` gives a path's bounds
   for the path and leaves out attributes, masks, and clean-ups, as Figma's

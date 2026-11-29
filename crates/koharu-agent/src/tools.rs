@@ -156,7 +156,7 @@ impl Tool for GetProject {
     type Error = ToolExecutionError;
 
     fn description(&self) -> String {
-        "The project's pages in order, each with how many blocks it has and how many are translated."
+        "The project's pages in order, each with its number from 1, as the user counts pages, how          many blocks it has, and how many are translated."
             .to_owned()
     }
 
@@ -182,7 +182,7 @@ impl Tool for GetPage {
     type Error = ToolExecutionError;
 
     fn description(&self) -> String {
-        "A page with its size, its scan, and its layers nested in reading order: panels, \
+        "A page with its number, its size, its scan, and its layers nested in reading order: panels, \
          balloons, and blocks, each block with its source and translation. A path is shown by \
          its bounds; get_layer has it, with a layer's attributes, its mask, and its clean-up."
             .to_owned()
@@ -197,8 +197,27 @@ impl Tool for GetPage {
     }
 
     async fn call(&self, context: &mut ToolContext, args: PageArgs) -> Result<Value, Self::Error> {
-        let page = Query::GetPage { page: args.page };
-        query(context, page, |page| sparse(&mut page["layers"])).await
+        let tools = project(context)?;
+        tokio::task::spawn_blocking(move || {
+            let session = tools.session.lock();
+            let answer = session
+                .query(Query::GetPage { page: args.page })
+                .map_err(failed)?;
+            let mut answer = serde_json::to_value(answer).map_err(failed)?;
+            sparse(&mut answer["layers"]);
+            // Its number, so a model asked for page N can tell it read that
+            // one: ids say nothing of where a page stands.
+            let at = session
+                .project()
+                .pages()
+                .position(|page| page.id == args.page);
+            if let (Value::Object(page), Some(at)) = (&mut answer, at) {
+                page.insert("number".to_owned(), json!(at + 1));
+            }
+            Ok(answer)
+        })
+        .await
+        .map_err(failed)?
     }
 }
 
@@ -436,10 +455,18 @@ async fn query(
 
 /// Takes each page's size and scan out of a project, which the page's own
 /// answer has: a scan's hash is half of what a page takes in every request.
+/// Numbers each page from 1, as the user counts them: a model asked for page
+/// N otherwise counts its way down a list of ids, and miscounts.
 fn outline(project: &mut Value) {
-    for page in project["pages"].as_array_mut().into_iter().flatten() {
+    for (at, page) in project["pages"]
+        .as_array_mut()
+        .into_iter()
+        .flatten()
+        .enumerate()
+    {
         if let Value::Object(page) = page {
             page.retain(|key, _| !matches!(key.as_str(), "size" | "background"));
+            page.insert("number".to_owned(), json!(at + 1));
         }
     }
 }
@@ -604,6 +631,27 @@ mod tests {
         for op in ["add_file", "write_pixels", "\"add_page\""] {
             assert!(!schema.contains(op), "{op}");
         }
+    }
+
+    #[tokio::test]
+    async fn pages_are_numbered_from_one_in_order() {
+        let (_dir, tools) = open();
+        // Each added first, so the last added is page 1.
+        let third = add_page(&tools, 100, 100);
+        add_page(&tools, 100, 100);
+        let first = add_page(&tools, 100, 100);
+        let outline = tools.context().expect("the outline");
+        let pages = outline["pages"].as_array().expect("pages");
+        let numbers: Vec<_> = pages.iter().map(|page| page["number"].clone()).collect();
+        assert_eq!(numbers, [json!(1), json!(2), json!(3)]);
+        assert_eq!(pages[0]["id"], json!(first));
+
+        let mut context = tools.tool_context();
+        let read = GetPage
+            .call(&mut context, PageArgs { page: third })
+            .await
+            .expect("the page");
+        assert_eq!(read["number"], 3);
     }
 
     #[tokio::test]
