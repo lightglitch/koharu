@@ -190,6 +190,9 @@
     "title": "History"
   },
   "inference": {
+    "contextEmpty": "Context: empty",
+    "contextSize": "Context: about {{tokens}} of {{limit}} tokens",
+    "contextSizeNoLimit": "Context: about {{tokens}} tokens, no limit set",
     "entireProject": "Entire project",
     "entireProjectDescription": "Process every page in this project.",
     "model": "Model",
@@ -198,6 +201,8 @@
     "output": "Output",
     "pipelineStages": "Pipeline stages",
     "providerDefault": "Provider default",
+    "resetTranslation": "Reset translation context",
+    "resetTranslationHint": "Translate the next page without the pages translated before, as for a different book.",
     "run": "Run",
     "runProcessing": "Run processing",
     "scope": "Scope",

@@ -190,6 +190,9 @@
     "title": "История"
   },
   "inference": {
+    "contextEmpty": "Контекст: пуст",
+    "contextSize": "Контекст: около {{tokens}} из {{limit}} токенов",
+    "contextSizeNoLimit": "Контекст: около {{tokens}} токенов, лимит не задан",
     "entireProject": "Весь проект",
     "entireProjectDescription": "Обработать все страницы проекта.",
     "model": "Модель",
@@ -198,6 +201,8 @@
     "output": "Результат",
     "pipelineStages": "Этапы конвейера",
     "providerDefault": "По умолчанию у провайдера",
+    "resetTranslation": "Сбросить контекст перевода",
+    "resetTranslationHint": "Переводить следующую страницу без ранее переведённых страниц, как для другой книги.",
     "run": "Запустить",
     "runProcessing": "Запустить обработку",
     "scope": "Область",

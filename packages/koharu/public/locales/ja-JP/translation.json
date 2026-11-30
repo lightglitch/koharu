@@ -190,6 +190,9 @@
     "title": "ヒストリー"
   },
   "inference": {
+    "contextEmpty": "コンテキスト: 空",
+    "contextSize": "コンテキスト: 約 {{tokens}} / {{limit}} トークン",
+    "contextSizeNoLimit": "コンテキスト: 約 {{tokens}} トークン（上限未設定）",
     "entireProject": "プロジェクト全体",
     "entireProjectDescription": "このプロジェクトの全ページを処理します。",
     "model": "モデル",
@@ -198,6 +201,8 @@
     "output": "出力",
     "pipelineStages": "パイプラインの工程",
     "providerDefault": "プロバイダーの既定値",
+    "resetTranslation": "翻訳コンテキストをリセット",
+    "resetTranslationHint": "別の本のように、これまでに翻訳したページを含めずに次のページを翻訳します。",
     "run": "実行",
     "runProcessing": "処理を実行",
     "scope": "範囲",

@@ -190,6 +190,9 @@
     "title": "Historique"
   },
   "inference": {
+    "contextEmpty": "Contexte : vide",
+    "contextSize": "Contexte : environ {{tokens}} sur {{limit}} jetons",
+    "contextSizeNoLimit": "Contexte : environ {{tokens}} jetons, aucune limite définie",
     "entireProject": "Projet entier",
     "entireProjectDescription": "Traiter toutes les pages de ce projet.",
     "model": "Modèle",
@@ -198,6 +201,8 @@
     "output": "Sortie",
     "pipelineStages": "Étapes du pipeline",
     "providerDefault": "Par défaut du fournisseur",
+    "resetTranslation": "Réinitialiser le contexte de traduction",
+    "resetTranslationHint": "Traduire la page suivante sans les pages traduites auparavant, comme pour un autre livre.",
     "run": "Lancer",
     "runProcessing": "Lancer le traitement",
     "scope": "Portée",

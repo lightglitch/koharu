@@ -165,7 +165,8 @@ impl Context {
     }
 
     /// About how many tokens the next request's history takes.
-    fn tokens(&self) -> u64 {
+    #[must_use]
+    pub fn tokens(&self) -> u64 {
         let messages = self.conversation.messages();
         match self.count {
             Some((tokens, through)) => {

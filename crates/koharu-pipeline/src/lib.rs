@@ -20,6 +20,6 @@ pub use stages::{
     detect::{Detector, DetectorConfig, DetectorThresholds},
     inpaint::{Inpainter, InpainterConfig},
     recognize::{Recognizer, RecognizerConfig},
-    translate::TranslatorConfig,
+    translate::{ContextSize, TranslatorConfig},
     validate::{Flag, FlagKind, ValidationConfig},
 };

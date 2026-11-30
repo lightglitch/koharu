@@ -8,10 +8,10 @@ use std::{
 
 use koharu_scene::{ProjectId, Session};
 use parking_lot::{Mutex, RwLock};
-use tokio::sync::{broadcast, mpsc};
+use tokio::sync::{broadcast, mpsc, oneshot};
 
 use crate::{
-    Error, Event, PipelineConfig, Request, Result, RunId,
+    ContextSize, Error, Event, PipelineConfig, Request, Result, RunId,
     event::Events,
     scheduler::{Command, Plan, Run, Scheduler},
 };
@@ -108,9 +108,18 @@ impl Pipeline {
         self.send(Command::Unload);
     }
 
-    /// Forgets the translation conversation of a project that closed.
+    /// Forgets a project's translation conversation: the project closed, or
+    /// the user starts it over.
     pub fn close(&self, project: ProjectId) {
         self.send(Command::Close(project));
+    }
+
+    /// How big `project`'s translation conversation is; `None` while it's
+    /// empty or a page is being translated.
+    pub async fn context_size(&self, project: ProjectId) -> Option<ContextSize> {
+        let (answer, size) = oneshot::channel();
+        self.send(Command::Size(project, answer));
+        size.await.ok().flatten()
     }
 
     fn send(&self, command: Command) {

@@ -408,6 +408,16 @@ Code: `components/editor/LayersHeader.tsx` and
   `commands/import.rs`).
   - It is enabled on the desktop crate only, so the other crates build without
     dav1d. See [AVIF import needs dav1d](#avif-import-needs-dav1d).
+- **Reset translation context** (`components/editor/InferenceControl.tsx`,
+  the `reset_translation` and `translation_context` commands in
+  `commands/processing.rs`, `Pipeline::context_size`, `ContextSize` in
+  `stages/translate/conversation.rs`). Translation keeps one conversation
+  per open project, so a story's chapters share it; a button after Run/Stop
+  starts it over, as closing the project does, for an unrelated book. Its
+  tooltip shows how many tokens the conversation sends as history and the
+  model's input limit, or that none is set. Upstream keeps the conversation
+  until the project closes or the translator's model, target or
+  instructions change, and shows nothing of its size.
 - **Not carried: the page's file name in Activity.** Pages on upstream have no
   name any more (`PageSummary` has no label), so Activity says "Page N" only.
 

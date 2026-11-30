@@ -190,6 +190,9 @@
     "title": "步驟記錄"
   },
   "inference": {
+    "contextEmpty": "上下文：空",
+    "contextSize": "上下文：約 {{tokens}} / {{limit}} 個 token",
+    "contextSizeNoLimit": "上下文：約 {{tokens}} 個 token，未設上限",
     "entireProject": "整個專案",
     "entireProjectDescription": "處理此專案中的每個頁面。",
     "model": "模型",
@@ -198,6 +201,8 @@
     "output": "輸出",
     "pipelineStages": "處理流程階段",
     "providerDefault": "提供者預設值",
+    "resetTranslation": "重設翻譯上下文",
+    "resetTranslationHint": "像翻譯另一本書一樣，不帶之前已翻譯的頁面來翻譯下一頁。",
     "run": "執行",
     "runProcessing": "執行處理",
     "scope": "範圍",

@@ -1,11 +1,13 @@
 'use client'
 
+import { useQuery } from '@tanstack/react-query'
 import {
   Bot,
   Check,
   ChevronDown,
   ChevronRight,
   Play,
+  RotateCcw,
   Settings,
   Sparkles,
   Square,
@@ -29,6 +31,7 @@ import {
 } from '@koharu/ipc/protocol'
 import { Button } from '@koharu/ui/components/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@koharu/ui/components/popover'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@koharu/ui/components/tooltip'
 import { cn } from '@koharu/ui/lib/utils'
 
 type SelectorView = 'root' | 'model' | 'scope' | 'stages' | 'output'
@@ -75,7 +78,55 @@ export function InferenceControl({
         {running ? <Square className='size-3 fill-current' /> : <Play className='size-3' />}
         <span>{running ? t('inference.stop') : t('inference.run')}</span>
       </Button>
+
+      {/* Fork addition: translation keeps one conversation per project, so a story's chapters
+          share it; this starts it over for an unrelated book. */}
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              type='button'
+              variant='ghost'
+              size='icon-sm'
+              className='rounded-lg text-muted-foreground'
+              disabled={Boolean(running)}
+              aria-label={t('inference.resetTranslation')}
+              onClick={() => send(commands.resetTranslation)}
+            />
+          }
+        >
+          <RotateCcw className='size-3' />
+        </TooltipTrigger>
+        <TooltipContent side='bottom'>
+          <TranslationContextHint />
+        </TooltipContent>
+      </Tooltip>
     </div>
+  )
+}
+
+/** The reset's tooltip: what it does, and how much the translation conversation holds now, read
+ * each time it opens. Fork addition. */
+function TranslationContextHint() {
+  const { t, i18n } = useTranslation()
+  const size = useQuery({
+    queryKey: ['translationContext'],
+    queryFn: commands.translationContext,
+    gcTime: 0,
+  }).data
+  const number = new Intl.NumberFormat(i18n.language)
+  const tokens = size ? number.format(size.tokens) : ''
+  return (
+    <span className='grid max-w-64 gap-0.5'>
+      <span>{t('inference.resetTranslationHint')}</span>
+      <span className='opacity-70'>
+        {!size
+          ? t('inference.contextEmpty')
+          : size.limit === null
+            ? t('inference.contextSizeNoLimit', { tokens })
+            : t('inference.contextSize', { tokens, limit: number.format(size.limit) })}
+      </span>
+    </span>
   )
 }
 

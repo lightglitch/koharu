@@ -7,6 +7,7 @@ use koharu_llm::{
     rig::{driver::DynModel, operation::Completion},
 };
 use koharu_scene::ProjectId;
+use serde::Serialize;
 use tokio::sync::{Mutex, OwnedMutexGuard};
 
 use super::{TranslatorConfig, model};
@@ -20,6 +21,19 @@ pub(crate) struct Conversation {
     hosted: Option<DynModel<Completion>>,
     /// The last page's texts and their translations.
     pub(super) last: Option<(Vec<String>, Vec<String>)>,
+    /// The input limit of the model it last went to, if it has one.
+    pub(super) limit: Option<u32>,
+}
+
+/// How much of its model's context a project's translation conversation
+/// takes, for the interface to show. Fork addition, with its reset.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, specta::Type)]
+pub struct ContextSize {
+    /// About how many tokens the next page's request sends as history.
+    pub tokens: u64,
+    /// The model's input limit; `None` when it has none set, as an
+    /// OpenAI-compatible server without a context window.
+    pub limit: Option<u32>,
 }
 
 impl Conversation {
@@ -29,6 +43,7 @@ impl Conversation {
             context: Context::new(prompts()),
             hosted: None,
             last: None,
+            limit: None,
         }
     }
 
@@ -81,6 +96,16 @@ impl Conversations {
             .entry(project)
             .or_insert_with(|| Arc::new(Mutex::new(Conversation::new())));
         Arc::clone(conversation).try_lock_owned().ok()
+    }
+
+    /// How big `project`'s conversation is; `None` while it's empty, or a
+    /// translation holds it.
+    pub(crate) fn size(&self, project: ProjectId) -> Option<ContextSize> {
+        let conversation = self.0.get(&project)?.try_lock().ok()?;
+        (!conversation.context.messages().is_empty()).then(|| ContextSize {
+            tokens: conversation.context.tokens(),
+            limit: conversation.limit,
+        })
     }
 
     /// Forgets `project`'s conversation; a translation holding it drops it

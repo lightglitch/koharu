@@ -190,6 +190,9 @@
     "title": "작업 내역"
   },
   "inference": {
+    "contextEmpty": "컨텍스트: 비어 있음",
+    "contextSize": "컨텍스트: 약 {{tokens}} / {{limit}} 토큰",
+    "contextSizeNoLimit": "컨텍스트: 약 {{tokens}} 토큰, 한도 미설정",
     "entireProject": "전체 프로젝트",
     "entireProjectDescription": "이 프로젝트의 모든 페이지를 처리합니다.",
     "model": "모델",
@@ -198,6 +201,8 @@
     "output": "출력",
     "pipelineStages": "파이프라인 단계",
     "providerDefault": "제공자 기본값",
+    "resetTranslation": "번역 컨텍스트 초기화",
+    "resetTranslationHint": "다른 책처럼, 이전에 번역한 페이지 없이 다음 페이지를 번역합니다.",
     "run": "실행",
     "runProcessing": "처리 실행",
     "scope": "범위",

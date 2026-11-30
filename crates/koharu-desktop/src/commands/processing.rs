@@ -2,7 +2,7 @@
 
 use std::{collections::BTreeSet, sync::Arc};
 
-use koharu_pipeline::{Area, Event, Inpainter, PipelineConfig, RunId, Stage, Target};
+use koharu_pipeline::{Area, ContextSize, Event, Inpainter, PipelineConfig, RunId, Stage, Target};
 use koharu_scene::LayerId;
 use tauri::State;
 
@@ -67,6 +67,35 @@ pub async fn add_text_from_area(app: State<'_, Arc<App>>) -> Result<Option<Layer
 #[specta::specta]
 pub fn stop_pipeline(app: State<'_, Arc<App>>) {
     app.pipeline.stop();
+}
+
+/// Starts the open project's translation conversation over, as closing the
+/// project does: the next page is translated without the pages before it.
+/// Fork addition: upstream keeps it until the project closes, or the
+/// translator's model, target or instructions change, which lets one story's
+/// chapters share it but carries it into an unrelated book.
+#[tauri::command]
+#[specta::specta]
+pub fn reset_translation(app: State<'_, Arc<App>>) {
+    if let Some(project) = app.project.lock().as_ref() {
+        app.pipeline.close(project.session.lock().id());
+    }
+}
+
+/// How big the open project's translation conversation is, for the reset's
+/// tooltip; `None` while it's empty or a page is being translated.
+#[tauri::command]
+#[specta::specta]
+pub async fn translation_context(app: State<'_, Arc<App>>) -> Result<Option<ContextSize>> {
+    let project = app
+        .project
+        .lock()
+        .as_ref()
+        .map(|project| project.session.lock().id());
+    Ok(match project {
+        Some(project) => app.pipeline.context_size(project).await,
+        None => None,
+    })
 }
 
 /// Unloads every model the pipeline loaded once the GPU's current call ends,

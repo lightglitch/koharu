@@ -17,14 +17,14 @@ use parking_lot::RwLock;
 use petgraph::{Direction::Incoming, stable_graph::NodeIndex};
 use tokio::{
     runtime::Handle,
-    sync::{OwnedSemaphorePermit, Semaphore, mpsc},
+    sync::{OwnedSemaphorePermit, Semaphore, mpsc, oneshot},
     task::{self, JoinError, JoinSet},
     time::{self, Instant},
 };
 
 pub(crate) use self::run::{Plan, Run};
 use crate::{
-    Event, Outcome, PageFailure, PipelineConfig, RunId, Stage,
+    ContextSize, Event, Outcome, PageFailure, PipelineConfig, RunId, Stage,
     event::Events,
     gpu::{Gpu, Key, Turn},
     stages::{self, Inputs, Member, Task, translate::Conversations},
@@ -48,6 +48,8 @@ pub(crate) enum Command {
     /// The settings changed: unload what nothing uses now.
     Settle,
     Close(ProjectId),
+    /// How big a project's translation conversation is.
+    Size(ProjectId, oneshot::Sender<Option<ContextSize>>),
 }
 
 /// How a run is asked for, as BigQuery runs a job interactive or batch: an
@@ -173,6 +175,9 @@ impl Scheduler {
                 .run(Turn::Upkeep, |models| models.retain(&HashSet::new())),
             Command::Settle => self.settle(),
             Command::Close(project) => self.conversations.close(project),
+            Command::Size(project, answer) => {
+                let _ = answer.send(self.conversations.size(project));
+            }
         }
     }
 
@@ -208,7 +213,11 @@ impl Scheduler {
                 match reason {
                     None => {
                         run.graph.remove_node(job);
-                        self.emit(Event::Finished { run: id, page, stage });
+                        self.emit(Event::Finished {
+                            run: id,
+                            page,
+                            stage,
+                        });
                     }
                     // Fork addition: the page's other stages are dropped.
                     Some(reason) => {

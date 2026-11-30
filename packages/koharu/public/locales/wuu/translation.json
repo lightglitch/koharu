@@ -190,6 +190,9 @@
     "title": "历史记录"
   },
   "inference": {
+    "contextEmpty": "上下文：空个",
+    "contextSize": "上下文：大约 {{tokens}} / {{limit}} 个 token",
+    "contextSizeNoLimit": "上下文：大约 {{tokens}} 个 token，呒没设上限",
     "entireProject": "整个项目",
     "entireProjectDescription": "拿箇个项目里向个页面侪处理一遍。",
     "model": "模型",
@@ -198,6 +201,8 @@
     "output": "输出",
     "pipelineStages": "处理流程阶段",
     "providerDefault": "提供商默认值",
+    "resetTranslation": "重置翻译上下文",
+    "resetTranslationHint": "像翻另外一本书一样，勿带之前翻好个页面来翻下一页。",
     "run": "运行",
     "runProcessing": "开始处理",
     "scope": "范围",

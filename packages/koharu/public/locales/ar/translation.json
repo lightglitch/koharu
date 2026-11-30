@@ -190,6 +190,9 @@
     "title": "السجل"
   },
   "inference": {
+    "contextEmpty": "السياق: فارغ",
+    "contextSize": "السياق: نحو {{tokens}} من {{limit}} رمز",
+    "contextSizeNoLimit": "السياق: نحو {{tokens}} رمز، دون حد محدد",
     "entireProject": "المشروع كاملًا",
     "entireProjectDescription": "معالجة كل صفحة في هذا المشروع.",
     "model": "النموذج",
@@ -198,6 +201,8 @@
     "output": "الإخراج",
     "pipelineStages": "مراحل خط المعالجة",
     "providerDefault": "افتراضي المزوّد",
+    "resetTranslation": "إعادة تعيين سياق الترجمة",
+    "resetTranslationHint": "ترجمة الصفحة التالية دون الصفحات المترجمة قبلها، كما لو كانت لكتاب آخر.",
     "run": "تشغيل",
     "runProcessing": "تشغيل المعالجة",
     "scope": "النطاق",

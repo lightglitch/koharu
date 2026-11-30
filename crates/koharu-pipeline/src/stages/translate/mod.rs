@@ -26,13 +26,14 @@ use icu_experimental::displaynames::{
 use icu_locale::LocaleExpander;
 use icu_locale_core::{LanguageIdentifier, Locale, langid, subtags::language};
 use indoc::formatdoc;
-use koharu_llm::rig::{completion::Reasoning, driver::DynModel};
+use koharu_llm::rig::{catalog::ModelSpec, completion::Reasoning, driver::DynModel};
 use koharu_scene::{Block, LayerId, Op, PageId, Project};
 use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
 use serde_json::{Value, json};
 use tokio::sync::OwnedMutexGuard;
 use tracing::{Instrument as _, info_span};
 
+pub use self::conversation::ContextSize;
 pub(crate) use self::conversation::{Conversation, Conversations};
 use self::turn::Turn;
 use super::{Member, Stopped, Task, action, key, writable};
@@ -151,6 +152,7 @@ pub(crate) async fn translate(
             conversation.hosted(&translator).await?
         }
     };
+    conversation.limit = model.spec().and_then(ModelSpec::input_limit);
     let system = system(&translator)?;
     let turn = Turn::new(
         system,

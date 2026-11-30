@@ -190,6 +190,9 @@
     "title": "Historia"
   },
   "inference": {
+    "contextEmpty": "Contexto: vacío",
+    "contextSize": "Contexto: unos {{tokens}} de {{limit}} tokens",
+    "contextSizeNoLimit": "Contexto: unos {{tokens}} tokens, sin límite definido",
     "entireProject": "Proyecto completo",
     "entireProjectDescription": "Procesa todas las páginas de este proyecto.",
     "model": "Modelo",
@@ -198,6 +201,8 @@
     "output": "Salida",
     "pipelineStages": "Etapas del flujo",
     "providerDefault": "Predeterminado del proveedor",
+    "resetTranslation": "Reiniciar el contexto de traducción",
+    "resetTranslationHint": "Traduce la siguiente página sin las páginas traducidas antes, como para otro libro.",
     "run": "Ejecutar",
     "runProcessing": "Ejecutar procesamiento",
     "scope": "Ámbito",

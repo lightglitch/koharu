@@ -258,6 +258,20 @@ export type Content =
       kind: 'block'
     } & Block)
 
+/**
+ *  How much of its model's context a project's translation conversation
+ *  takes, for the interface to show. Fork addition, with its reset.
+ */
+export type ContextSize = {
+  /**  About how many tokens the next page's request sends as history. */
+  tokens: number
+  /**
+   *  The model's input limit; `None` when it has none set, as an
+   *  OpenAI-compatible server without a context window.
+   */
+  limit: number | null
+}
+
 export type Created =
   | { kind: 'page'; id: PageId; label: string | null }
   | { kind: 'layer'; id: LayerId; label: string | null }
@@ -1521,6 +1535,14 @@ export const commands = {
   /** Stops every run, running and queued; what they finished stays. */
   stopPipeline: () =>
     runner('stop_pipeline', (options) => invoke<null>('stop_pipeline', {}, options)),
+  /** Starts the open project's translation conversation over, as closing the project does: the next page is translated without the pages before it. Fork addition: upstream keeps it until the project closes, or the translator's model, target or instructions change, which lets one story's chapters share it but carries it into an unrelated book. */
+  resetTranslation: () =>
+    runner('reset_translation', (options) => invoke<null>('reset_translation', {}, options)),
+  /** How big the open project's translation conversation is, for the reset's tooltip; `None` while it's empty or a page is being translated. */
+  translationContext: () =>
+    runner('translation_context', (options) =>
+      invoke<ContextSize | null>('translation_context', {}, options),
+    ),
   /** Unloads every model the pipeline loaded once the GPU's current call ends, freeing its memory as Photoshop's Edit → Purge frees memory; each loads again when a stage next needs it. */
   unload: () => runner('unload', (options) => invoke<null>('unload', {}, options)),
   /** What every run told so far, for an interface that loaded late. */
@@ -1528,7 +1550,7 @@ export const commands = {
     runner('get_pipeline_events', (options) =>
       invoke<PipelineEvent[]>('get_pipeline_events', {}, options),
     ),
-  /** Runs `prompt` on the open project, in its conversation, in place of the run going, and answers the run's id at once; `on_event` hears the run's events and how it ended. The model connects inside the run, so closing the project stops a connection as it stops a run. */
+  /** Runs `prompt` on the open project, in its conversation, in place of the run going, and answers the run's id at once; `on_event` hears the run's events and how it ended. The model connects inside the run, so closing the project stops a connection as it stops a run. The agent is told the page shown and the layers selected as the run starts. */
   runAgent: (prompt: string, onEvent: Channel<AgentEvent>) =>
     runner('run_agent', (options) => invoke<number>('run_agent', { prompt, onEvent }, options)),
   stopAgent: (run: number) =>

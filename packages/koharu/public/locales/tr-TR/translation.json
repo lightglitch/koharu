@@ -190,6 +190,9 @@
     "title": "Geçmiş"
   },
   "inference": {
+    "contextEmpty": "Bağlam: boş",
+    "contextSize": "Bağlam: yaklaşık {{tokens}} / {{limit}} token",
+    "contextSizeNoLimit": "Bağlam: yaklaşık {{tokens}} token, sınır ayarlanmadı",
     "entireProject": "Tüm proje",
     "entireProjectDescription": "Bu projedeki tüm sayfaları işler.",
     "model": "Model",
@@ -198,6 +201,8 @@
     "output": "Çıktı",
     "pipelineStages": "İşlem hattı aşamaları",
     "providerDefault": "Sağlayıcı varsayılanı",
+    "resetTranslation": "Çeviri bağlamını sıfırla",
+    "resetTranslationHint": "Sonraki sayfayı, daha önce çevrilen sayfalar olmadan, farklı bir kitapmış gibi çevir.",
     "run": "Çalıştır",
     "runProcessing": "İşlemeyi çalıştır",
     "scope": "Kapsam",
