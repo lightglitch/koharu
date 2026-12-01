@@ -122,6 +122,7 @@ pyvi = { git = "https://github.com/koharu-rs/pyvi", rev = "37f5c15eb69f14ddae553
 quick_cache = "0.7.0"
 quote = "1.0.47"
 rars = "0.13.0"
+quick-xml = { version = "0.42.0", features = ["serialize"] }
 rayon = "1.12.0"
 reqwest = { version = "0.13.5", features = ["stream", "json", "form", "blocking", "multipart", "cookies"] }
 rfd = "0.18.0"

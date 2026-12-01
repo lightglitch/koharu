@@ -27,10 +27,19 @@ use crate::{
 /// "KHRU" in SQLite's header, which SQLite reserves for a file format built
 /// on it, so opening refuses any other database before reading its rows.
 const APPLICATION_ID: i32 = 0x4B48_5255;
-/// The format version this build writes.
-const VERSION: Version = Version::new(1, 3, 0);
+/// The format version this build writes. Fork divergence: the fork's files
+/// are upstream's version with 100 added to its major, so upstream's builds
+/// refuse them as too new rather than fail on a field they don't know, and a
+/// fork-only addition bumps the patch, which upstream doesn't use. Each
+/// upstream bump moves `UPSTREAM` and this: 1.4.0 makes them 1.4.0 and
+/// 101.4.0. 101.3.1 adds the book's metadata (`Meta::comic`).
+const VERSION: Version = Version::new(101, 3, 1);
+/// Upstream's version this one builds on, the newest of upstream's files this
+/// build opens.
+const UPSTREAM: Version = Version::new(1, 3, 0);
 /// What each version added to the tables, which a file from before it takes
-/// in this build's first write to it.
+/// in this build's first write to it, in upstream's versions; a fork file
+/// has all of upstream's up to its own.
 const UPGRADES: [(Version, &str); 1] = [(
     Version::new(1, 2, 0),
     "ALTER TABLE project ADD COLUMN meta TEXT NOT NULL DEFAULT '{}'",
@@ -244,6 +253,7 @@ impl Store {
         let stored = Version::parse(&stored).map_err(Error::corrupt)?;
         let upgraded = stored != VERSION;
         if upgraded {
+            let stored = upstream(&stored);
             for (_, upgrade) in UPGRADES.iter().filter(|(version, _)| stored < *version) {
                 tx.execute_batch(upgrade)?;
             }
@@ -305,6 +315,16 @@ fn sweep(conn: &Connection, project: &Project) -> Result<()> {
     Ok(())
 }
 
+/// `stored` in upstream's versions, which `UPGRADES` is in: a fork file's
+/// with the 100 taken off its major, and without the fork's patch.
+fn upstream(stored: &Version) -> Version {
+    if stored.major == VERSION.major {
+        Version::new(UPSTREAM.major, stored.minor, 0)
+    } else {
+        stored.clone()
+    }
+}
+
 fn blob(conn: &Connection, hash: &Hash) -> Result<Vec<u8>> {
     conn.prepare_cached("SELECT bytes FROM blobs WHERE hash = ?1")?
         .query_row([hash.to_string()], |row| row.get(0))
@@ -316,13 +336,16 @@ fn load(conn: &Connection, meta: Meta) -> Result<Project> {
     let one = || Error::corrupt("a project has one project row");
     // A reader opens any version up to its own with the same major version,
     // since an addition needs no decoder. The rows of any other version mean
-    // something this build can't know, so only its version is read.
+    // something this build can't know, so only its version is read. The fork
+    // opens upstream's files up to `UPSTREAM` as well, and its own.
     let version: String = conn
         .query_row("SELECT version FROM project", [], |row| row.get(0))
         .optional()?
         .ok_or_else(one)?;
     let readable = Version::parse(&version).is_ok_and(|stored| {
-        stored.major == VERSION.major && stored <= VERSION && stored.pre.is_empty()
+        let fork = stored.major == VERSION.major && stored <= VERSION;
+        let upstream = stored.major == UPSTREAM.major && stored <= UPSTREAM;
+        (fork || upstream) && stored.pre.is_empty()
     });
     if !readable {
         return Err(Error::Version(version));

@@ -2,6 +2,7 @@
 //! of a manga page as typed kinds. The README is the design.
 
 mod change;
+mod comic;
 mod color;
 mod edit;
 mod error;
@@ -18,6 +19,7 @@ mod values;
 
 pub use change::{Change, Created, History, PageChanges};
 pub use color::{Color, Rgba};
+pub use comic::{AgeRating, ComicInfo, Manga, PageInfo, Read as ComicInfoRead, YesNo};
 pub use edit::{Edit, Op};
 pub use error::{Error, Result};
 pub use icu_locale_core::{LanguageIdentifier, subtags::Script};

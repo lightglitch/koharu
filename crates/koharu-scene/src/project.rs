@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::{
-    Block, Content, Error, Face, Hash, Kernel, Layer, LayerId, LayerKind, Offset, PageId,
+    Block, ComicInfo, Content, Error, Face, Hash, Kernel, Layer, LayerId, LayerKind, Offset, PageId,
     PixelFormat, ProjectId, Result, Script, Size,
 };
 
@@ -41,6 +41,10 @@ pub struct Meta {
     #[serde(default)]
     #[specta(type = BTreeMap<Kernel, BTreeMap<String, Face>>)]
     pub styles: OrdMap<Kernel, OrdMap<Script, Face>>,
+    /// The book's metadata, as a CBZ's ComicInfo.xml carries it. Fork
+    /// addition, in format 101.3.1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub comic: Option<ComicInfo>,
 }
 
 /// A page: its size, the scan under it, and its layers with everything
