@@ -271,6 +271,11 @@ model, the target, or the instructions starts a new one.
   name from CLDR [CLDR]. It keeps the JSON the answer is parsed by, which a
   user's edit could otherwise drop. The user's instructions, in any language
   and form, follow it as written.
+  - Fork addition: then what the book's metadata (`meta.comic`) says of its
+    series, title, characters, teams, locations, genre and summary, cut at
+    1,500 characters, so names stay the same from the first page; nothing
+    when it says none of them. It's read with each page, so an edit applies
+    from the next and the conversation goes on.
 - **A full conversation** is recycled: a general model summarizes older pages,
   and a translation model, which can't, drops them.
 

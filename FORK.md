@@ -266,6 +266,14 @@ Code: `components/editor/LayersHeader.tsx` and
   reading as a draft (`useMetadataDraft` in `lib/metadata.ts`), marking the
   fields that differ from the book's, which can be changed, then **Apply**
   makes it the metadata in one undo step, or **Discard** drops it.
+- **The translator is told about the book** (`book` in
+  `koharu-pipeline` `stages/translate/mod.rs`), after the instructions:
+  its Series, LocalizedSeries, Title, Characters, MainCharacterOrTeam,
+  Teams, Locations, Genre, and Summary (cut at 1,500 characters), so names
+  and terms stay the same from the first page. Only when the metadata has
+  one of them: otherwise the prompt is upstream's. It's read with each
+  page, so an edit applies from the next one without starting the
+  conversation over.
 - **The agent knows the metadata.** Its prompt (`PROMPT` in
   `koharu-agent` `agent.rs`) says `meta.comic` is the book's metadata,
   under ComicInfo's names, changed with `update_meta`, so "set the volume

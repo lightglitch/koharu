@@ -27,7 +27,7 @@ use icu_locale::LocaleExpander;
 use icu_locale_core::{LanguageIdentifier, Locale, langid, subtags::language};
 use indoc::formatdoc;
 use koharu_llm::rig::{catalog::ModelSpec, completion::Reasoning, driver::DynModel};
-use koharu_scene::{Block, LayerId, Op, PageId, Project};
+use koharu_scene::{Block, ComicInfo, LayerId, Op, PageId, Project};
 use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
 use serde_json::{Value, json};
 use tokio::sync::OwnedMutexGuard;
@@ -86,12 +86,12 @@ impl Default for TranslatorConfig {
 /// (93ac63774d1c6939aec05e6f0f191bf90f225365, Apache-2.0), for the JSON the
 /// answer is parsed by; then the user's instructions as they wrote them,
 /// whatever their form.
-fn system(config: &TranslatorConfig) -> Result<String> {
+fn system(config: &TranslatorConfig, book: Option<&str>) -> Result<String> {
     let template = formatdoc! {"
         Translate the manga text in each message into {target}. Each message is a page's texts as a JSON object, numbered in reading order: translate only the values, and never alter the structure or the keys. Output only the translated JSON, without any explanation.",
         target = name(&config.target)?,
     };
-    Ok(match config.instructions.trim() {
+    let system = match config.instructions.trim() {
         "" => template,
         instructions => formatdoc! {"
             {template}
@@ -100,6 +100,57 @@ fn system(config: &TranslatorConfig) -> Result<String> {
             template = template,
             instructions = instructions,
         },
+    };
+    Ok(match book {
+        None => system,
+        Some(book) => format!("{system}\n\n{book}"),
+    })
+}
+
+/// The most of a book's summary the translator is told, in characters.
+const SUMMARY: usize = 1500;
+
+/// What the book's metadata tells the translator, when it tells something
+/// that helps: its names, people, places, genre, and story, so they're kept
+/// the same from the first page. `None` when it has none of them, so a book
+/// without them is asked as upstream asks. It's read with each page, so an
+/// edit applies from the next one, and the conversation goes on. Fork
+/// addition.
+fn book(comic: Option<&ComicInfo>) -> Option<String> {
+    let comic = comic?;
+    let summary = comic.summary.as_deref().map(|summary| {
+        let summary = summary.trim();
+        match summary.char_indices().nth(SUMMARY) {
+            Some((cut, _)) => format!("{}…", &summary[..cut]),
+            None => summary.to_owned(),
+        }
+    });
+    let lines: Vec<String> = [
+        ("Series", comic.series.as_deref()),
+        ("Series' localized name", comic.localized_series.as_deref()),
+        ("Title", comic.title.as_deref()),
+        ("Characters", comic.characters.as_deref()),
+        (
+            "Main character or team",
+            comic.main_character_or_team.as_deref(),
+        ),
+        ("Teams", comic.teams.as_deref()),
+        ("Locations", comic.locations.as_deref()),
+        ("Genre", comic.genre.as_deref()),
+        ("Summary", summary.as_deref()),
+    ]
+    .into_iter()
+    .filter_map(|(label, value)| {
+        let value = value?.trim();
+        (!value.is_empty()).then(|| format!("{label}: {value}"))
+    })
+    .collect();
+    (!lines.is_empty()).then(|| {
+        formatdoc! {"
+            About this book, from its metadata, to keep its names and terms the same throughout; it isn't text to translate.
+            {lines}",
+            lines = lines.join("\n"),
+        }
     })
 }
 
@@ -115,6 +166,8 @@ struct Page {
     blocks: Vec<(LayerId, LanguageIdentifier)>,
     texts: Vec<String>,
     image: Option<String>,
+    /// What the book's metadata tells the translator (`book`).
+    book: Option<String>,
 }
 
 pub(crate) async fn translate(
@@ -153,7 +206,7 @@ pub(crate) async fn translate(
         }
     };
     conversation.limit = model.spec().and_then(ModelSpec::input_limit);
-    let system = system(&translator)?;
+    let system = system(&translator, page.book.as_deref())?;
     let turn = Turn::new(
         system,
         &page.texts,
@@ -213,10 +266,11 @@ fn page(member: &Member, vision: bool) -> Result<Option<Page>> {
         })
         .filter(|(_, text)| !text.trim().is_empty())
         .unzip();
-    Ok((!texts.is_empty()).then_some(Page {
+    Ok((!texts.is_empty()).then(|| Page {
         blocks,
         texts,
         image,
+        book: book(project.meta().comic.as_ref()),
     }))
 }
 
@@ -413,8 +467,39 @@ mod tests {
     }
 
     #[test]
+    fn a_book_tells_the_translator_only_what_helps() {
+        assert_eq!(book(None), None);
+        let publisher = ComicInfo {
+            publisher: Some("Shogakukan".to_owned()),
+            series: Some("  ".to_owned()),
+            ..ComicInfo::default()
+        };
+        assert_eq!(book(Some(&publisher)), None);
+        let named = ComicInfo {
+            series: Some("Frieren".to_owned()),
+            characters: Some("Frieren, Fern, Stark".to_owned()),
+            summary: Some("あ".repeat(SUMMARY + 10)),
+            ..publisher
+        };
+        let told = book(Some(&named)).expect("it tells");
+        assert!(
+            told.contains("\nSeries: Frieren\nCharacters: Frieren, Fern, Stark\n"),
+            "{told}"
+        );
+        assert!(
+            told.ends_with(&format!("Summary: {}…", "あ".repeat(SUMMARY))),
+            "{told}"
+        );
+        assert!(!told.contains("Shogakukan"), "{told}");
+        // After the instructions, which stay as they were.
+        let asked = system(&TranslatorConfig::default(), Some(&told)).expect("English names it");
+        let template = system(&TranslatorConfig::default(), None).expect("English names it");
+        assert_eq!(asked, format!("{template}\n\n{told}"));
+    }
+
+    #[test]
     fn instructions_follow_the_whole_template() {
-        let template = system(&TranslatorConfig::default()).expect("English names it");
+        let template = system(&TranslatorConfig::default(), None).expect("English names it");
         let config = TranslatorConfig {
             instructions: indoc! {"
 
@@ -427,7 +512,7 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(
-            system(&config).expect("English names it"),
+            system(&config, None).expect("English names it"),
             formatdoc! {"
                 {template}
 
