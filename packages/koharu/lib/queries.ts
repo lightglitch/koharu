@@ -18,6 +18,7 @@ import {
   commands,
   type FontFamily,
   type History,
+  type ImportSource,
   type LayerId,
   type Page,
   type PageId,
@@ -28,6 +29,7 @@ import {
 import { toast } from '@koharu/ui/components/toast'
 
 import i18n from './i18n'
+import { reportImported } from './metadata'
 
 export const projectKey = ['project'] as const
 export const pageKey = ['page'] as const
@@ -269,9 +271,14 @@ export function useCommand<Args extends unknown[], Result>(
   return { run: (...args: Args) => mutation.mutate(args), busy }
 }
 
-/** Imports pages; the project's change arrives as an event. */
+/** Imports pages; the project's change arrives as an event. Fork addition: what it found of a
+ * ComicInfo.xml is reported, and metadata other than the project's asked about. */
 export function useImportPages() {
-  const { run, busy } = useCommand(['import-pages'], commands.import, 'navigator.importing')
+  const { run, busy } = useCommand(
+    ['import-pages'],
+    async (source: ImportSource) => reportImported(await commands.import(source)),
+    'navigator.importing',
+  )
   return { importPages: run, importing: busy }
 }
 

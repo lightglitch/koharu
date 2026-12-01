@@ -1,6 +1,7 @@
 //! Export: every page, or some of them, as PNG, JPEG, WebP, or PSD files in a
 //! folder, as a CBZ of images, or as a PDF, telling its progress as it goes
-//! until stopped.
+//! until stopped. A CBZ or a folder of images carries the project's
+//! metadata as ComicInfo.xml (a fork addition).
 
 use std::{
     io::Write as _,
@@ -21,9 +22,10 @@ use image::{
     },
     imageops,
 };
+use koharu_pipeline::PipelineConfig;
 use koharu_psd::Labels;
 use koharu_renderer::Renderer;
-use koharu_scene::{PageId, Session};
+use koharu_scene::{ComicInfo, PageId, PageInfo, Session};
 use krilla::{Document, geom::Size, image::Image, page::PageSettings};
 use parking_lot::Mutex;
 use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
@@ -181,9 +183,21 @@ pub fn stop_export() {
     STOPPING.store(true, Ordering::Relaxed);
 }
 
+/// The project's metadata as an export writes it, if it has any: in the
+/// translation's language, since the pages are translated. Fork addition.
+pub(crate) fn exported_comic(session: &Mutex<Session>) -> anyhow::Result<Option<ComicInfo>> {
+    let Some(mut comic) = session.lock().project().meta().comic.clone() else {
+        return Ok(None);
+    };
+    let target = koharu_config::get::<PipelineConfig>()?.translator.target;
+    comic.language_iso = Some(target.to_string());
+    Ok(Some(comic))
+}
+
 /// Picks where the open project's pages go, and writes them there: `pages`
-/// alone, or every page when it's `None`, in the project's order.
-/// `on_progress` hears each page written.
+/// alone, or every page when it's `None`, in the project's order, with the
+/// project's metadata when `metadata` is set. `on_progress` hears each page
+/// written.
 #[tauri::command]
 #[specta::specta]
 pub async fn export(
@@ -191,6 +205,7 @@ pub async fn export(
     window: Window<CefRuntime>,
     pages: Option<Vec<PageId>>,
     format: ExportFormat,
+    metadata: bool,
     on_progress: Channel<ExportProgress>,
 ) -> Result<()> {
     let name = app
@@ -225,11 +240,17 @@ pub async fn export(
             let _ = on_progress.send(ExportProgress { done, total });
         };
         let written = app.session().and_then(|session| {
+            let comic = if metadata {
+                exported_comic(&session)?
+            } else {
+                None
+            };
             write(
                 &session,
                 &app.renderer,
                 pages.as_deref(),
                 &format,
+                comic.as_ref(),
                 &destination,
                 progress,
             )
@@ -245,12 +266,14 @@ pub async fn export(
 }
 
 /// Writes `pages`, or every page when it's `None`, telling `progress` each
-/// page written; `false` when stopped first.
+/// page written; `false` when stopped first. A CBZ or a folder of images
+/// carries `comic` as ComicInfo.xml, listing the pages written.
 pub(crate) fn write(
     session: &Mutex<Session>,
     renderer: &Renderer,
     pages: Option<&[PageId]>,
     format: &ExportFormat,
+    comic: Option<&ComicInfo>,
     destination: &Path,
     progress: impl Fn(u32, u32),
 ) -> anyhow::Result<bool> {
@@ -278,6 +301,16 @@ pub(crate) fn write(
         ExportFormat::Images(_) | ExportFormat::Psd(_) | ExportFormat::Pdf => None,
     };
     let mut document = matches!(format, ExportFormat::Pdf).then(Document::new);
+    // Each image written's size, for ComicInfo.xml's `Pages`.
+    let mut sizes = Vec::new();
+    let mut draw_image = |page| -> anyhow::Result<RgbaImage> {
+        let image = draw(page)?;
+        sizes.push(PageInfo {
+            width: image.width(),
+            height: image.height(),
+        });
+        Ok(image)
+    };
     let total = pages.len() as u32;
     progress(0, total);
     for (done, (number, page)) in pages.into_iter().enumerate() {
@@ -287,7 +320,7 @@ pub(crate) fn write(
         match format {
             ExportFormat::Images(format) => fs_err::write(
                 destination.join(format!("{number}.{}", format.extension())),
-                format.encode(draw(page)?)?,
+                format.encode(draw_image(page)?)?,
             )?,
             ExportFormat::Psd(labels) => {
                 let psd = koharu_psd::export(&session.lock(), renderer, page, labels)?;
@@ -299,7 +332,7 @@ pub(crate) fn write(
                 let options = ::zip::write::SimpleFileOptions::default()
                     .compression_method(::zip::CompressionMethod::Stored);
                 archive.start_file(format!("{number}.{}", format.extension()), options)?;
-                archive.write_all(&format.encode(draw(page)?)?)?;
+                archive.write_all(&format.encode(draw_image(page)?)?)?;
             }
             ExportFormat::Pdf => {
                 let image = draw(page)?;
@@ -316,6 +349,18 @@ pub(crate) fn write(
             }
         }
         progress(done as u32 + 1, total);
+    }
+    let comic = comic.map(|comic| comic.to_xml(&sizes));
+    match (comic, format) {
+        (Some(comic), ExportFormat::Cbz(_)) => {
+            let archive = archive.as_mut().expect("a CBZ export has its archive");
+            archive.start_file("ComicInfo.xml", ::zip::write::SimpleFileOptions::default())?;
+            archive.write_all(comic.as_bytes())?;
+        }
+        (Some(comic), ExportFormat::Images(_)) => {
+            fs_err::write(destination.join("ComicInfo.xml"), comic)?;
+        }
+        _ => {}
     }
     if let Some(archive) = archive {
         archive.finish()?;

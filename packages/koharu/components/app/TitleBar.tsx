@@ -12,6 +12,8 @@ import { AboutDialog } from '@/components/app/AboutDialog'
 import { checkForUpdates } from '@/components/app/Updater'
 import { useMacOS, WindowControls } from '@/components/app/WindowChrome'
 import { Choice } from '@/components/controls/Choice'
+import { exportProgressChannel } from '@/lib/exportProgress'
+import { exportMetadata, importMetadata } from '@/lib/metadata'
 import {
   send,
   useCommand,
@@ -21,12 +23,12 @@ import {
   useProject,
   useSavePreferences,
 } from '@/lib/queries'
-import { exportProgressChannel } from '@/lib/exportProgress'
 import { applyDefaultStyles, deleteSelection } from '@/lib/scene'
 import { shortcutLabel, shortcuts, useKeyboard } from '@/lib/shortcuts'
 import { useKoharuStore } from '@/lib/store'
 import { commands, type ImageFormat, type PageId } from '@koharu/ipc/protocol'
 import { Button } from '@koharu/ui/components/button'
+import { Checkbox } from '@koharu/ui/components/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -172,6 +174,14 @@ export function TitleBar() {
                 disabled={exportable.length === 0}
                 onOptions={askExportOptions}
               />
+              {/* Fork addition: the book's metadata on its own, as the Metadata tab has it. */}
+              <MenubarSeparator />
+              <MenubarItem disabled={!project} onClick={importMetadata}>
+                {t('menu.importMetadata')}
+              </MenubarItem>
+              <MenubarItem disabled={!project?.meta.comic} onClick={exportMetadata}>
+                {t('menu.exportMetadata')}
+              </MenubarItem>
               <MenubarSeparator />
               {/* Google Docs' Use my default styles and Save as my default styles: a project keeps
                 its own styles, which Preferences' only start. */}
@@ -383,7 +393,7 @@ function ExportMenu({
   const { run, busy } = useCommand(['export', label], commands.export, label)
   const exporting = useIsMutating({ mutationKey: ['export'] }) > 0
   const formats = [
-    ['PNG', () => run(pages, { images: 'png' }, exportProgressChannel())],
+    ['PNG', () => run(pages, { images: 'png' }, true, exportProgressChannel())],
     ['JPEG', () => onOptions({ label, pages, format: 'jpeg' })],
     ['WebP', () => onOptions({ label, pages, format: 'webp' })],
     [
@@ -398,11 +408,12 @@ function ExportMenu({
               outline: t('psd.outline'),
             },
           },
+          false,
           exportProgressChannel(),
         ),
     ],
     ['CBZ', () => onOptions({ label, pages, format: 'cbz' })],
-    ['PDF', () => run(pages, 'pdf', exportProgressChannel())],
+    ['PDF', () => run(pages, 'pdf', false, exportProgressChannel())],
   ] as const
 
   return (
@@ -437,6 +448,9 @@ function ExportDialog({
   const { run } = useCommand(['export', options.label], commands.export, options.label)
   const [cbz, setCbz] = useState<keyof typeof imageNames>('png')
   const [chosen, setQuality] = useState<number>()
+  // Fork addition: the project's metadata goes with the pages as ComicInfo.xml unless unticked.
+  const [metadata, setMetadata] = useState(true)
+  const hasMetadata = Boolean(useProject().data?.meta.comic)
   const image = options.format === 'cbz' ? cbz : options.format
   // Fork addition: until one is chosen, the quality starts at Settings' for the format.
   const saved = usePreferences().data?.export
@@ -466,6 +480,12 @@ function ExportDialog({
               />
             </>
           )}
+          {hasMetadata && (
+            <label className='col-span-2 flex items-center gap-2'>
+              <Checkbox checked={metadata} onCheckedChange={setMetadata} />
+              {t('export.metadata')}
+            </label>
+          )}
           {image !== 'png' && (
             <>
               <span className='text-muted-foreground'>{t('export.quality')}</span>
@@ -493,6 +513,7 @@ function ExportDialog({
               run(
                 options.pages,
                 options.format === 'cbz' ? { cbz: format } : { images: format },
+                hasMetadata && metadata,
                 exportProgressChannel(),
               )
             }}

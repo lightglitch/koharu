@@ -4,7 +4,7 @@ import { ColorSamplingProvider } from '@/components/controls/ColorSampling'
 import { ActivityCenter } from '@/components/editor/ActivityCenter'
 import { CanvasWorkspace } from '@/components/editor/CanvasWorkspace'
 import { GoToPageDialog } from '@/components/editor/GoToPageDialog'
-import { PageRail } from '@/components/editor/PageRail'
+import { LeftSidebar } from '@/components/editor/LeftSidebar'
 import { Reader } from '@/components/editor/Reader'
 import { RightSidebar } from '@/components/editor/RightSidebar'
 import { WheelTools } from '@/components/editor/WheelTools'
@@ -52,7 +52,7 @@ export function Editor() {
               groupResizeBehavior='preserve-pixel-size'
               className='min-h-0 overflow-hidden'
             >
-              <PageRail />
+              <LeftSidebar />
             </ResizablePanel>
             <ResizableHandle className='w-0 bg-transparent' />
             <ResizablePanel

@@ -226,13 +226,54 @@ Code: `components/editor/LayersHeader.tsx` and
   **Apply to selected (N)** and a × (or Esc) to drop it. Another tool drops
   it too, except the Hand, which Space holds for a moment.
 
+### Book metadata (ComicInfo)
+
+- A project keeps its book's metadata as ComicInfo, the metadata a CBZ
+  carries as `ComicInfo.xml` and Kavita and Komga read: `Meta::comic` in
+  `koharu-scene` (`comic.rs`), with the Anansi Project's v2.1 fields and
+  Kavita's `LocalizedSeries` and `SeriesSort`, under their XML names, so
+  the project file, the agent's `update_meta`, and the XML say the same.
+  - Reading (`ComicInfo::from_xml`) leaves out and names the elements
+    ComicInfo lacks, unsets empty ones and ComicInfo's -1, and fails on a
+    value of the wrong kind. `PageCount` and `Pages` aren't kept: writing
+    (`to_xml`) makes them from the pages written, the first as the cover.
+- **Import** (`commands/import.rs`): a CBZ's, ZIP's, RAR's or CBR's
+  `ComicInfo.xml` at its root, or one in an imported folder, becomes the
+  project's metadata in the import's own undo step when it has none. When
+  it has other metadata, the interface asks whether to keep it or replace
+  it (`FoundMetadataDialog`, `lib/metadata.ts`). Elements left out, or a
+  file that couldn't be read, are said in a toast; the pages come in
+  either way. The command line's new project takes the book's metadata.
+- **Export** (`commands/export.rs`): a CBZ, or a folder of PNG, JPEG or
+  WebP pages, carries the metadata as `ComicInfo.xml`, with `LanguageISO`
+  set to the translation's target, since the pages are translated
+  (`exported_comic`). The export dialog's **Include metadata** checkbox,
+  shown when the project has metadata, leaves it out. The command line's
+  CBZ carries it.
+- **The left pane has tabs** (`components/editor/LeftSidebar.tsx`), as the
+  right pane does: **Pages**, the rail, its count on the tab and its
+  actions in a toolbar row, as the Layers panel's, and **Metadata**
+  (`MetadataPanel.tsx`): the fields in sections, each saved as one undo
+  step when it's left or Enter is pressed, and Import, Export and Clear
+  for a `ComicInfo.xml` on its own (`commands/metadata.rs`), which the
+  File menu has too.
+- **File versions.** The fork's project files carry upstream's version
+  with 100 added to its major (`VERSION` and `UPSTREAM` in `koharu-scene`
+  `store.rs`): upstream's builds refuse them as too new, and the fork opens
+  its own and upstream's up to the version it builds on. A fork-only
+  addition bumps the patch, this one to 101.3.1. When upstream bumps its
+  version, move both: upstream 1.4.0 makes them 1.4.0 and 101.4.0. A
+  project the fork writes to no longer opens in upstream's release.
+- Upstream keeps no book metadata, and drops a CBZ's `ComicInfo.xml`.
+
 ### Translate a book from the command line
 
 - `koharu --input x.cbz --output y.cbz [--format png|jpeg|webp]
   [--stages detect,ocr,inpaint,translate]` translates a book without the
   window (`crates/koharu-desktop/src/convert.rs`, flattened into the `Cli` in
   `crates/koharu/src/main.rs`).
-  - It reads the input as the import does (`commands/import.rs` `pages`).
+  - It reads the input as the import does (`commands/import.rs` `book`), its
+    `ComicInfo.xml` as the project's metadata.
   - It runs the pipeline on every page with the saved settings, in a project in
     the temporary folder that is deleted afterwards.
   - It writes the CBZ as the export does (`commands/export.rs` `write`), at the
@@ -535,6 +576,9 @@ because upstream moved or deleted the code a feature hooks into.
   translations and need review.
 - **Specta and serde attributes.** A field with `#[serde(deserialize_with = ...)]`
   also needs `#[specta(type = ...)]`, or the IPC generator refuses it.
+- **Project file versions.** When upstream raises its file version, set
+  `UPSTREAM` in `koharu-scene` `store.rs` to it and `VERSION` to the same
+  plus 100 in the major, patch 0 (see [Book metadata](#book-metadata-comicinfo)).
 - **Stale crate folders.** An empty leftover folder from a deleted crate (for
   example `crates/koharu-app/`) breaks `cargo` with "failed to load manifest for
   workspace member". Delete the empty folder.

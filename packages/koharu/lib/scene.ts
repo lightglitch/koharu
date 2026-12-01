@@ -4,6 +4,7 @@ import {
   commands,
   type Change,
   type CharStyle,
+  type ComicInfo,
   type Face,
   type Kernel,
   type Layer,
@@ -158,6 +159,32 @@ export function applyDefaultStyles(styles: Faces): Promise<Change> {
     { op: 'update_meta', patch: { styles: null } },
     { op: 'update_meta', patch: { styles } },
   ])
+}
+
+// Fork addition: the book's metadata, ComicInfo, in the project's meta.
+
+/** Makes `info` the book's metadata in place of what it had: a merge patch alone would keep the
+ * fields `info` leaves unset. */
+export function setComic(info: ComicInfo): Promise<Change> {
+  return edit('replace_metadata', [
+    { op: 'update_meta', patch: { comic: null } },
+    { op: 'update_meta', patch: { comic: info } },
+  ])
+}
+
+/** Sets or, with `null`, unsets one of the metadata's fields. */
+export function setComicField<Field extends keyof ComicInfo>(
+  field: Field,
+  value: ComicInfo[Field] | null,
+): Promise<Change> {
+  return edit('edit_metadata', [
+    { op: 'update_meta', patch: { comic: { [field]: value ?? null } } },
+  ])
+}
+
+/** Drops the book's metadata. */
+export function clearComic(): Promise<Change> {
+  return edit('clear_metadata', [{ op: 'update_meta', patch: { comic: null } }])
 }
 
 /** Sets the fit of each layer's own frame, a box or a path: a text's, or a block's translation's.

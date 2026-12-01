@@ -42,6 +42,7 @@ export interface Camera {
 
 /** The right pane's tabs. */
 export type Panel = 'layers' | 'story' | 'agent'
+export type LeftPanel = 'pages' | 'metadata'
 export type PipelineScope = 'selected-pages' | 'project'
 export const pipelineStages: readonly Stage[] = [
   'detect',
@@ -108,6 +109,8 @@ interface KoharuStore {
   brush: CanvasBrush
   /** The right pane's tab, which the canvas numbers the texts for while it's Story. */
   panel: Panel
+  /** The left pane's tab: the pages, or the book's metadata. Fork addition. */
+  leftPanel: LeftPanel
   /** The text whose Story entry the pointer is over, outlined on the canvas. */
   storyHover: LayerId | null
   processingScope: PipelineScope
@@ -125,6 +128,7 @@ interface KoharuStore {
   loading: Loading | null
   selectPages: (pages: PageId[]) => void
   showPanel: (panel: Panel) => void
+  showLeftPanel: (leftPanel: LeftPanel) => void
   setStoryHover: (layer: LayerId | null) => void
   setProcessingScope: (scope: PipelineScope) => void
   setProcessingStages: (stages: Stage[]) => void
@@ -157,6 +161,7 @@ export const useKoharuStore = create<KoharuStore>()(
       tool: 'select',
       brush: { diameter: 48, color: '#FFFFFF' },
       panel: 'layers',
+      leftPanel: 'pages',
       storyHover: null,
       processingScope: 'project',
       processingStages: [...defaultStages],
@@ -168,6 +173,7 @@ export const useKoharuStore = create<KoharuStore>()(
       loading: null,
       selectPages: (selectedPages) => set({ selectedPages: [...new Set(selectedPages)] }),
       showPanel: (panel) => set({ panel, storyHover: null }),
+      showLeftPanel: (leftPanel) => set({ leftPanel }),
       setStoryHover: (storyHover) => set({ storyHover }),
       setProcessingScope: (processingScope) => set({ processingScope }),
       setProcessingStages: (processingStages) => set({ processingStages }),

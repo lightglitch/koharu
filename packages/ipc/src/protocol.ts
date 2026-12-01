@@ -25,6 +25,24 @@ export type Account = {
   name: string | null
 }
 
+/**  ComicInfo's ratings, from its schema. */
+export type AgeRating =
+  | 'Unknown'
+  | 'Adults Only 18+'
+  | 'Early Childhood'
+  | 'Everyone'
+  | 'Everyone 10+'
+  | 'G'
+  | 'Kids to Adults'
+  | 'M'
+  | 'MA15+'
+  | 'Mature 17+'
+  | 'PG'
+  | 'R18+'
+  | 'Rating Pending'
+  | 'Teen'
+  | 'X18+'
+
 /**  `[agent]`: the agent's model and how much it reasons. */
 export type AgentConfig = {
   /**  A `vendor/model` reference, as koharu-llm connects one. */
@@ -225,6 +243,72 @@ export type Colors = {
   workspace: Rgba
   /**  Outlines, handles, and the marquee. */
   selection: Rgba
+}
+
+/**
+ *  One book's ComicInfo. Lists, such as `Genre` or `Characters`, are
+ *  comma-separated, as in the XML.
+ */
+export type ComicInfo = {
+  Title?: string | null
+  Series?: string | null
+  /**  The book's number in its series, which needn't be whole, such as 12.5. */
+  Number?: string | null
+  /**
+   *  How many books the series has; Kavita takes one above 0 as the series
+   *  having ended.
+   */
+  Count?: number | null
+  Volume?: number | null
+  AlternateSeries?: string | null
+  AlternateNumber?: string | null
+  AlternateCount?: number | null
+  Summary?: string | null
+  Notes?: string | null
+  Year?: number | null
+  Month?: number | null
+  Day?: number | null
+  Writer?: string | null
+  Penciller?: string | null
+  Inker?: string | null
+  Colorist?: string | null
+  Letterer?: string | null
+  CoverArtist?: string | null
+  Editor?: string | null
+  Translator?: string | null
+  Publisher?: string | null
+  Imprint?: string | null
+  Genre?: string | null
+  Tags?: string | null
+  /**  Pages about the book, separated by spaces. */
+  Web?: string | null
+  /**  The language of the book's text, as an ISO code, such as `ja`. */
+  LanguageISO?: string | null
+  Format?: string | null
+  BlackAndWhite?: YesNo | null
+  Manga?: Manga | null
+  Characters?: string | null
+  Teams?: string | null
+  Locations?: string | null
+  ScanInformation?: string | null
+  StoryArc?: string | null
+  /**  The book's place in each of `story_arc`'s arcs. */
+  StoryArcNumber?: string | null
+  SeriesGroup?: string | null
+  AgeRating?: AgeRating | null
+  /**  From 0 to 5. */
+  CommunityRating?: number | null
+  MainCharacterOrTeam?: string | null
+  Review?: string | null
+  /**  An ISBN, EAN, or another GTIN of the book. */
+  GTIN?: string | null
+  /**
+   *  Kavita's: the series' name in another language, which it groups and
+   *  searches under as `series`.
+   */
+  LocalizedSeries?: string | null
+  /**  Kavita's: the name the series sorts by. */
+  SeriesSort?: string | null
 }
 
 /**
@@ -558,6 +642,22 @@ export type ImportSource =
   /**  Every page file directly in a folder. */
   | 'folder'
 
+/**  What an import found besides its pages. Fork addition. */
+export type Imported = {
+  /**
+   *  Metadata the import found and didn't apply, since the project has
+   *  metadata of its own that differs; the interface asks which to keep.
+   */
+  comic: ComicInfo | null
+  /**
+   *  The elements of the ComicInfo.xml found that ComicInfo lacks, which
+   *  were left out.
+   */
+  dropped: string[]
+  /**  Why the ComicInfo.xml found couldn't be read; the pages still came in. */
+  unreadable: string | null
+}
+
 /**  The inpainters, by id in the section and by name. */
 export type Inpainter = 'lama' | 'flux3-klein' | 'qwen-image'
 
@@ -711,6 +811,9 @@ export type Loading = {
   error: string | null
 }
 
+/**  Whether the book is manga, and read right to left. */
+export type Manga = 'Unknown' | 'No' | 'Yes' | 'YesAndRightToLeft'
+
 /**
  *  Grey pixels that limit its parent's visibility, as Photoshop's and Clip
  *  Studio Paint's layer masks do; never drawn. Masks apply in order.
@@ -729,6 +832,11 @@ export type MaskMode = 'add' | 'subtract' | 'intersect'
 export type Meta = {
   /**  The faces it sets in place of Preferences', by kernel, then script. */
   styles?: Partial<{ [key in Kernel]: { [key in string]: Face } }>
+  /**
+   *  The book's metadata, as a CBZ's ComicInfo.xml carries it. Fork
+   *  addition, in format 101.3.1.
+   */
+  comic?: ComicInfo | null
 }
 
 /**  A model the translator or the agent can use, as rig's catalog describes it. */
@@ -1497,6 +1605,8 @@ export type WheelTool =
   /**  Sizes the brush; a press swaps the Brush and the Eraser. */
   | 'brush'
 
+export type YesNo = 'Unknown' | 'No' | 'Yes'
+
 export const commands = {
   listProjects: () =>
     runner('list_projects', (options) => invoke<string[]>('list_projects', {}, options)),
@@ -1620,14 +1730,27 @@ export const commands = {
     runner('get_font_preview', (options) =>
       invoke<ArrayBuffer>('get_font_preview', { family }, options),
     ),
-  /** Picks files or a folder and adds their pages after the project's last: the files in name order, numbers by value, an archive's or a PDF's own pages in theirs. */
+  /** Picks files or a folder and adds their pages after the project's last: the files in name order, numbers by value, an archive's or a PDF's own pages in theirs. The first ComicInfo.xml among them, or a folder's own, becomes the project's metadata when it has none, in the same undo step; when it has other metadata, the answer holds the one found. */
   import: (source: ImportSource) =>
-    runner('import', (options) => invoke<null>('import', { source }, options)),
-  /** Picks where the open project's pages go, and writes them there: `pages` alone, or every page when it's `None`, in the project's order. `on_progress` hears each page written. */
-  export: (pages: PageId[] | null, format: ExportFormat, onProgress: Channel<ExportProgress>) =>
-    runner('export', (options) => invoke<null>('export', { pages, format, onProgress }, options)),
+    runner('import', (options) => invoke<Imported>('import', { source }, options)),
+  /** Picks where the open project's pages go, and writes them there: `pages` alone, or every page when it's `None`, in the project's order, with the project's metadata when `metadata` is set. `on_progress` hears each page written. */
+  export: (
+    pages: PageId[] | null,
+    format: ExportFormat,
+    metadata: boolean,
+    onProgress: Channel<ExportProgress>,
+  ) =>
+    runner('export', (options) =>
+      invoke<null>('export', { pages, format, metadata, onProgress }, options),
+    ),
   /** Stops the export going on before its next page; a CBZ or PDF it leaves unfinished is deleted. */
   stopExport: () => runner('stop_export', (options) => invoke<null>('stop_export', {}, options)),
+  /** Picks a ComicInfo.xml and makes it the project's metadata in place of what it had, as one undo step. The answer names the elements left out. */
+  importMetadata: () =>
+    runner('import_metadata', (options) => invoke<Imported>('import_metadata', {}, options)),
+  /** Picks where to save the project's metadata as a ComicInfo.xml, as a CBZ export writes it: in the translation's language, listing every page. */
+  exportMetadata: () =>
+    runner('export_metadata', (options) => invoke<null>('export_metadata', {}, options)),
   /** Where the user's layout puts each US punctuation key, by `KeyboardEvent.code`: the key a shortcut on the US key takes instead, and what it types. Read on the main thread, whose layout its window's keys arrive in. */
   getKeyboard: () =>
     runner('get_keyboard', (options) =>

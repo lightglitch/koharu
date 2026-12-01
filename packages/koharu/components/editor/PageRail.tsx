@@ -153,21 +153,17 @@ export function PageRail() {
 
   return (
     <>
-      <aside className='flex h-full min-h-0 flex-col bg-[var(--surface-sidebar)]'>
-        <header className='flex h-10 shrink-0 items-center px-2.5'>
-          <div className='flex min-w-0 items-center gap-2'>
-            <h2 className='text-[11px] font-semibold'>{t('navigator.pages')}</h2>
-            <span className='rounded-full bg-primary/[0.07] px-1.5 py-0.5 text-[9px] text-muted-foreground tabular-nums'>
-              {pages.length}
-            </span>
-          </div>
+      {/* Fork divergence: the rail is the left pane's Pages tab, which names it and counts its
+          pages, so its header is a toolbar row, as the Layers panel's is. */}
+      <div className='flex min-h-0 flex-1 flex-col'>
+        <header className='flex h-8 shrink-0 items-center border-b border-border/80 px-2'>
           {/* One selected page behaves exactly like acting on the active
               page, so saying so would be noise. */}
           {selected.length > 1 && (
             <span
               role='status'
               aria-live='polite'
-              className='ml-auto text-[9px] text-muted-foreground tabular-nums'
+              className='text-[9px] text-muted-foreground tabular-nums'
             >
               {t('navigator.selected', { count: selected.length })}
             </span>
@@ -267,7 +263,7 @@ export function PageRail() {
             <TooltipContent side='right'>{t('menu.settings')}</TooltipContent>
           </Tooltip>
         </div>
-      </aside>
+      </div>
       <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
         <AlertDialogContent>
           <AlertDialogHeader>

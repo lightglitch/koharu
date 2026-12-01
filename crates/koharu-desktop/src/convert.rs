@@ -22,8 +22,8 @@ use tokio::sync::broadcast::error::RecvError;
 
 use crate::{
     commands::{
-        export::{ExportConfig, ExportFormat, ImageFormat, write},
-        import::pages,
+        export::{ExportConfig, ExportFormat, ImageFormat, exported_comic, write},
+        import::book,
     },
     library::Library,
 };
@@ -114,7 +114,7 @@ pub async fn run(args: Args, identifier: &str) -> Result<bool> {
                     "a project named {name:?} already exists; drop --input to run on it"
                 );
                 let mut session = library.create(&name)?;
-                session.apply(pages(std::slice::from_ref(input), 0)?)?;
+                session.apply(book(std::slice::from_ref(input))?)?;
                 eprintln!("made the project {name:?} of {}", input.display());
                 session
             }
@@ -140,7 +140,7 @@ pub async fn run(args: Args, identifier: &str) -> Result<bool> {
     let session = Arc::new(Mutex::new(Session::create(&path, crate::library::preferred()?).with_context(|| {
         format!("failed to create a project in {}", path.display())
     })?));
-    let result = match pages(&[input], 0).and_then(|edit| Ok(session.lock().apply(edit)?)) {
+    let result = match book(&[input]).and_then(|edit| Ok(session.lock().apply(edit)?)) {
         Ok(_) => process(&pipeline, &renderer, &session, stages, output).await,
         Err(error) => Err(error),
     };
@@ -239,14 +239,17 @@ async fn process(
     let output = output.to_owned();
     let written = tokio::task::spawn_blocking(move || {
         let progress = |_, _| {};
-        let written = write(
-            &session,
-            &renderer,
-            None,
-            &ExportFormat::Cbz(format),
-            &output,
-            progress,
-        );
+        let written = exported_comic(&session).and_then(|comic| {
+            write(
+                &session,
+                &renderer,
+                None,
+                &ExportFormat::Cbz(format),
+                comic.as_ref(),
+                &output,
+                progress,
+            )
+        });
         if written.is_err() {
             let _ = fs_err::remove_file(&output);
         }

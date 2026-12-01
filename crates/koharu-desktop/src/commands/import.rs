@@ -1,6 +1,7 @@
 //! Pages from files: images, ZIP, CBZ, RAR, and CBR archives of them, and PDFs
 //! rendered with hayro, in name order. Each becomes a file of the project and
-//! a page made from it.
+//! a page made from it. An archive's or a folder's ComicInfo.xml becomes the
+//! project's metadata (a fork addition).
 
 use std::{
     cell::RefCell,
@@ -21,10 +22,11 @@ use hayro::{
     vello_cpu::{Pixels, color::palette::css::WHITE, peniko::ImageAlphaType},
 };
 use image::{ExtendedColorType, ImageEncoder as _, ImageFormat, codecs::png::PngEncoder};
-use koharu_scene::{Edit, Hash, Op};
+use koharu_scene::{ComicInfo, Edit, Hash, Op};
 use rars::ArchiveReader;
 use rayon::prelude::*;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
+use serde_json::json;
 use specta::Type;
 use tauri::{State, Window};
 use tauri_runtime_cef::CefRuntime;
@@ -81,8 +83,46 @@ fn raster(name: &Path) -> bool {
     )
 }
 
-/// Reads a page file's pages: their images, encoded, in order.
-type Reader = fn(&Path) -> anyhow::Result<Vec<Vec<u8>>>;
+/// Reads a page file's pages: their images, encoded, in order, and the
+/// ComicInfo.xml an archive carries.
+type Reader = fn(&Path) -> anyhow::Result<Book>;
+
+/// A page file's pages, and its ComicInfo.xml's text, if it has one.
+struct Book {
+    pages: Vec<Vec<u8>>,
+    comic: Option<String>,
+}
+
+impl From<Vec<Vec<u8>>> for Book {
+    fn from(pages: Vec<Vec<u8>>) -> Self {
+        Self { pages, comic: None }
+    }
+}
+
+/// What an import found besides its pages. Fork addition.
+#[derive(Debug, Default, Serialize, Type)]
+pub struct Imported {
+    /// Metadata the import found and didn't apply, since the project has
+    /// metadata of its own that differs; the interface asks which to keep.
+    pub comic: Option<ComicInfo>,
+    /// The elements of the ComicInfo.xml found that ComicInfo lacks, which
+    /// were left out.
+    pub dropped: Vec<String>,
+    /// Why the ComicInfo.xml found couldn't be read; the pages still came in.
+    pub unreadable: Option<String>,
+}
+
+/// ComicInfo.xml, as readers look for it at an archive's root, in any case.
+fn comic_info(name: &str) -> bool {
+    name.eq_ignore_ascii_case("ComicInfo.xml")
+}
+
+/// Whether `path` is a ComicInfo.xml.
+fn is_comic_info(path: &Path) -> bool {
+    path.file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(comic_info)
+}
 
 /// An archive's images by member name.
 type Members = Vec<(String, Vec<u8>)>;
@@ -92,34 +132,36 @@ fn reader(path: &Path) -> Option<Reader> {
     match path.extension()?.to_str()?.to_ascii_lowercase().as_str() {
         "zip" | "cbz" => Some(extract_zip),
         "rar" | "cbr" => Some(extract_rar),
-        "pdf" => Some(render_pdf),
-        _ if raster(path) => Some(|path| Ok(vec![fs_err::read(path)?])),
+        "pdf" => Some(|path| render_pdf(path).map(Book::from)),
+        _ if raster(path) => Some(|path| Ok(vec![fs_err::read(path)?].into())),
         _ => None,
     }
 }
 
 /// Picks files or a folder and adds their pages after the project's last: the
 /// files in name order, numbers by value, an archive's or a PDF's own pages in
-/// theirs.
+/// theirs. The first ComicInfo.xml among them, or a folder's own, becomes the
+/// project's metadata when it has none, in the same undo step; when it has
+/// other metadata, the answer holds the one found.
 #[tauri::command]
 #[specta::specta]
 pub async fn import(
     app: State<'_, Arc<App>>,
     window: Window<CefRuntime>,
     source: ImportSource,
-) -> Result<()> {
+) -> Result<Imported> {
     let dialog = rfd::AsyncFileDialog::new().set_parent(&window);
     let mut paths: Vec<PathBuf> = match source {
         ImportSource::Files => match dialog.add_filter("Pages", &EXTENSIONS).pick_files().await {
             Some(files) => files.iter().map(|file| file.path().to_owned()).collect(),
-            None => return Ok(()),
+            None => return Ok(Imported::default()),
         },
         ImportSource::Folder => match dialog.pick_folder().await {
             Some(folder) => fs_err::read_dir(folder.path())?
                 .filter_map(|entry| Some(entry.ok()?.path()))
-                .filter(|path| path.is_file() && reader(path).is_some())
+                .filter(|path| path.is_file() && (reader(path).is_some() || is_comic_info(path)))
                 .collect(),
-            None => return Ok(()),
+            None => return Ok(Imported::default()),
         },
     };
     alphanumeric_sort::sort_slice_by_os_str_key(&mut paths, |path| {
@@ -127,27 +169,62 @@ pub async fn import(
     });
     let app = Arc::clone(&app);
     Ok(tokio::task::spawn_blocking(move || -> anyhow::Result<_> {
-        let start = app.session()?.lock().project().pages().count();
-        app.edit(pages(&paths, start)?)?;
-        Ok(())
+        let project = app.session()?.lock().project();
+        let (mut edit, comic) = pages(&paths, project.pages().count())?;
+        let mut imported = Imported::default();
+        match comic.as_deref().map(ComicInfo::from_xml) {
+            None => {}
+            Some(Err(error)) => imported.unreadable = Some(error),
+            Some(Ok(read)) => {
+                imported.dropped = read.dropped;
+                match &project.meta().comic {
+                    None => edit.ops.extend(set_comic(&read.info)),
+                    Some(own) if *own == read.info => {}
+                    Some(_) => imported.comic = Some(read.info),
+                }
+            }
+        }
+        app.edit(edit)?;
+        Ok(imported)
     })
     .await??)
 }
 
-/// The edit that adds the pages `paths` hold, in order, from page `start`.
-pub(crate) fn pages(paths: &[PathBuf], start: usize) -> anyhow::Result<Edit> {
-    let pages: Vec<Vec<u8>> = paths
+/// The ops that make `info` the project's metadata in place of what it had:
+/// a merge patch alone would keep the fields `info` leaves unset.
+pub(crate) fn set_comic(info: &ComicInfo) -> [Op; 2] {
+    [
+        Op::UpdateMeta {
+            patch: json!({ "comic": null }),
+        },
+        Op::UpdateMeta {
+            patch: json!({ "comic": info }),
+        },
+    ]
+}
+
+/// The edit that adds the pages `paths` hold, in order, from page `start`,
+/// and the text of the first ComicInfo.xml among them: an archive's, or one
+/// of `paths`.
+pub(crate) fn pages(paths: &[PathBuf], start: usize) -> anyhow::Result<(Edit, Option<String>)> {
+    let books: Vec<Book> = paths
         .par_iter()
         .map(|path| {
+            if is_comic_info(path) {
+                let comic = Some(fs_err::read_to_string(path)?);
+                return Ok(Book {
+                    pages: Vec::new(),
+                    comic,
+                });
+            }
             let read = reader(path).with_context(|| {
                 format!("{} isn't an image, an archive, or a PDF", path.display())
             })?;
             read(path)
         })
-        .collect::<anyhow::Result<Vec<_>>>()?
-        .into_iter()
-        .flatten()
-        .collect();
+        .collect::<anyhow::Result<Vec<_>>>()?;
+    let comic = books.iter().find_map(|book| book.comic.clone());
+    let pages: Vec<Vec<u8>> = books.into_iter().flat_map(|book| book.pages).collect();
     let mut ops = Vec::with_capacity(pages.len() * 2);
     for (index, bytes) in pages.into_iter().enumerate() {
         let background = Some(Hash::of(&bytes));
@@ -159,23 +236,52 @@ pub(crate) fn pages(paths: &[PathBuf], start: usize) -> anyhow::Result<Edit> {
             background,
         });
     }
-    Ok(Edit {
+    let edit = Edit {
         label: "import".to_owned(),
         ops,
-    })
+    };
+    Ok((edit, comic))
 }
 
-/// An archive's images in name order, numbers by value.
-fn in_name_order(path: &Path, mut images: Members) -> anyhow::Result<Vec<Vec<u8>>> {
-    if images.is_empty() {
+/// The edit that makes a new project of the book at `paths`: its pages and,
+/// when it carries a ComicInfo.xml, that as its metadata. What can't be read
+/// of it is said on standard error, as the command line reports.
+pub(crate) fn book(paths: &[PathBuf]) -> anyhow::Result<Edit> {
+    let (mut edit, comic) = pages(paths, 0)?;
+    match comic.as_deref().map(ComicInfo::from_xml) {
+        None => {}
+        Some(Err(error)) => eprintln!("its ComicInfo.xml was left out: {error}"),
+        Some(Ok(read)) => {
+            if !read.dropped.is_empty() {
+                eprintln!("left out of its ComicInfo.xml: {}", read.dropped.join(", "));
+            }
+            edit.ops.extend(set_comic(&read.info));
+        }
+    }
+    Ok(edit)
+}
+
+/// An archive's images in name order, numbers by value, and the ComicInfo.xml
+/// among its members, at its root.
+fn in_name_order(path: &Path, mut members: Members) -> anyhow::Result<Book> {
+    let comic = members
+        .iter()
+        .position(|(name, _)| comic_info(name))
+        .map(|at| members.remove(at).1);
+    let comic = comic
+        .map(String::from_utf8)
+        .transpose()
+        .with_context(|| format!("{}'s ComicInfo.xml isn't UTF-8 text", path.display()))?;
+    if members.is_empty() {
         bail!("{} holds no images", path.display());
     }
-    alphanumeric_sort::sort_slice_by_str_key(&mut images, |(name, _)| name);
-    Ok(images.into_iter().map(|(_, bytes)| bytes).collect())
+    alphanumeric_sort::sort_slice_by_str_key(&mut members, |(name, _)| name);
+    let pages = members.into_iter().map(|(_, bytes)| bytes).collect();
+    Ok(Book { pages, comic })
 }
 
-/// A ZIP or CBZ archive's images.
-fn extract_zip(path: &Path) -> anyhow::Result<Vec<Vec<u8>>> {
+/// A ZIP or CBZ archive's images and ComicInfo.xml.
+fn extract_zip(path: &Path) -> anyhow::Result<Book> {
     let mut archive = zip::ZipArchive::new(File::open(path)?)
         .with_context(|| format!("failed to read the archive {}", path.display()))?;
     let mut images = Vec::new();
@@ -190,7 +296,8 @@ fn extract_zip(path: &Path) -> anyhow::Result<Vec<Vec<u8>>> {
             .name()
             .with_context(|| format!("failed to read member {index}'s name in {}", path.display()))?
             .into_owned();
-        if !raster(Path::new(&name)) || METADATA.is_match(&name) {
+        let wanted = raster(Path::new(&name)) || comic_info(&name);
+        if !wanted || METADATA.is_match(&name) {
             continue;
         }
         let mut bytes = Vec::new();
@@ -222,8 +329,8 @@ impl Write for LastMember {
     }
 }
 
-/// A RAR or CBR archive's images.
-fn extract_rar(path: &Path) -> anyhow::Result<Vec<Vec<u8>>> {
+/// A RAR or CBR archive's images and ComicInfo.xml.
+fn extract_rar(path: &Path) -> anyhow::Result<Book> {
     let archive = ArchiveReader::read_path(path)
         .with_context(|| format!("failed to open the archive {}", path.display()))?;
     let images = Rc::new(RefCell::new(Vec::new()));
@@ -231,7 +338,8 @@ fn extract_rar(path: &Path) -> anyhow::Result<Vec<Vec<u8>>> {
         .extract_to(None, |entry| {
             let name = entry.name_lossy();
             let member = Path::new(&name);
-            if entry.is_directory || !raster(member) || METADATA.is_match(member) {
+            let wanted = raster(member) || comic_info(&name);
+            if entry.is_directory || !wanted || METADATA.is_match(member) {
                 return Ok(Box::new(io::sink()));
             }
             images.borrow_mut().push((name, Vec::new()));
@@ -296,6 +404,35 @@ mod tests {
             .write_to(&mut Cursor::new(&mut avif), ImageFormat::Avif)?;
         assert!(super::raster(std::path::Path::new("page.avif")));
         assert_eq!(image::load_from_memory(&avif)?.dimensions(), (16, 8));
+        Ok(())
+    }
+
+    /// A CBZ's ComicInfo.xml, named in any case, comes with its pages and
+    /// isn't one of them.
+    #[test]
+    fn a_cbz_brings_its_comicinfo() -> anyhow::Result<()> {
+        use std::io::Write as _;
+
+        let path =
+            std::env::temp_dir().join(format!("koharu-comicinfo-{}.cbz", std::process::id()));
+        let mut png = Vec::new();
+        RgbaImage::new(4, 4).write_to(&mut Cursor::new(&mut png), ImageFormat::Png)?;
+        let xml = "<ComicInfo><Series>A series</Series></ComicInfo>";
+        let mut archive = ::zip::ZipWriter::new(fs_err::File::create(&path)?);
+        let options = ::zip::write::SimpleFileOptions::default();
+        for name in ["002.png", "001.png"] {
+            archive.start_file(name, options)?;
+            archive.write_all(&png)?;
+        }
+        archive.start_file("comicinfo.xml", options)?;
+        archive.write_all(xml.as_bytes())?;
+        archive.finish()?;
+        let read = super::pages(std::slice::from_ref(&path), 0);
+        let _ = fs_err::remove_file(&path);
+        let (edit, comic) = read?;
+        // A file and a page for each image.
+        assert_eq!(edit.ops.len(), 4);
+        assert_eq!(comic.as_deref(), Some(xml));
         Ok(())
     }
 }

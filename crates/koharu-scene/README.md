@@ -527,6 +527,15 @@ agent.
   once a release has written a version, the change ships an upgrade to it. The
   patch stays 0, since stored data has no bug fixes. A newer version, a
   pre-release, or unknown core data fails to open; unknown attributes never do.
+- **Fork divergence (lightglitch/koharu): versions and the book's metadata.**
+  The fork's files carry upstream's version with 100 added to its major
+  (101.3 for 1.3), so upstream's builds refuse them as too new, and the fork
+  opens its own and upstream's up to the version it builds on, taking
+  upstream's table additions in upstream's numbering. A fork-only addition
+  bumps the patch: 101.3.1 adds `meta.comic`, the book's ComicInfo
+  (`comic.rs`), the Anansi Project's v2.1 fields and Kavita's
+  `LocalizedSeries` and `SeriesSort` under their XML names, which a CBZ's
+  ComicInfo.xml is read into and written from.
 
 ## Sources
 

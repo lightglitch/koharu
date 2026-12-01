@@ -21,7 +21,6 @@ import {
 } from '@koharu/ui/components/alert-dialog'
 import { Button } from '@koharu/ui/components/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@koharu/ui/components/tooltip'
-import { cn } from '@koharu/ui/lib/utils'
 
 /** Whether a pipeline run is in flight: the backend refuses a second one, so the rail's run
  * controls stand down rather than raise an error toast. */
@@ -51,7 +50,7 @@ export function RailHeaderActions({
     ? t('navigator.deleteSelected', { count: selected.length })
     : t('navigator.deleteAll')
   return (
-    <div className={cn('flex shrink-0 items-center gap-0.5', selection ? 'ml-1.5' : 'ml-auto')}>
+    <div className='ml-auto flex shrink-0 items-center gap-0.5'>
       <RunPagesButton disabled={pages.length === 0} selection={selection ? selected : null} />
       <Tooltip>
         <TooltipTrigger
