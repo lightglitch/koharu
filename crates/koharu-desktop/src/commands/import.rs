@@ -22,7 +22,7 @@ use hayro::{
     vello_cpu::{Pixels, color::palette::css::WHITE, peniko::ImageAlphaType},
 };
 use image::{ExtendedColorType, ImageEncoder as _, ImageFormat, codecs::png::PngEncoder};
-use koharu_scene::{ComicInfo, Edit, Hash, Op};
+use koharu_scene::{ComicInfo, ComicInfoRead, Edit, Hash, Op};
 use rars::ArchiveReader;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -87,10 +87,11 @@ fn raster(name: &Path) -> bool {
 /// ComicInfo.xml an archive carries.
 type Reader = fn(&Path) -> anyhow::Result<Book>;
 
-/// A page file's pages, and its ComicInfo.xml's text, if it has one.
+/// A page file's pages, and its ComicInfo.xml, if it has one, as it was
+/// stored: one that can't be read mustn't keep the pages out.
 struct Book {
     pages: Vec<Vec<u8>>,
-    comic: Option<String>,
+    comic: Option<Vec<u8>>,
 }
 
 impl From<Vec<Vec<u8>>> for Book {
@@ -115,6 +116,20 @@ pub struct Imported {
 /// ComicInfo.xml, as readers look for it at an archive's root, in any case.
 fn comic_info(name: &str) -> bool {
     name.eq_ignore_ascii_case("ComicInfo.xml")
+}
+
+/// Reads a ComicInfo.xml's bytes: UTF-8 text, with or without its byte
+/// order mark.
+pub(crate) fn read_comic(bytes: &[u8]) -> std::result::Result<ComicInfoRead, String> {
+    let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
+    let text = std::str::from_utf8(bytes).map_err(|_| "it isn't UTF-8 text".to_owned())?;
+    ComicInfo::from_xml(text)
+}
+
+/// Whether `comic` holds anything: a project whose fields were all emptied
+/// has metadata of no use.
+pub(crate) fn any(comic: Option<&ComicInfo>) -> Option<&ComicInfo> {
+    comic.filter(|comic| **comic != ComicInfo::default())
 }
 
 /// Whether `path` is a ComicInfo.xml.
@@ -172,12 +187,13 @@ pub async fn import(
         let project = app.session()?.lock().project();
         let (mut edit, comic) = pages(&paths, project.pages().count())?;
         let mut imported = Imported::default();
-        match comic.as_deref().map(ComicInfo::from_xml) {
+        match comic.as_deref().map(read_comic) {
             None => {}
             Some(Err(error)) => imported.unreadable = Some(error),
             Some(Ok(read)) => {
                 imported.dropped = read.dropped;
-                match &project.meta().comic {
+                match any(project.meta().comic.as_ref()) {
+                    _ if any(Some(&read.info)).is_none() => {}
                     None => edit.ops.extend(set_comic(&read.info)),
                     Some(own) if *own == read.info => {}
                     Some(_) => imported.comic = Some(read.info),
@@ -204,14 +220,14 @@ pub(crate) fn set_comic(info: &ComicInfo) -> [Op; 2] {
 }
 
 /// The edit that adds the pages `paths` hold, in order, from page `start`,
-/// and the text of the first ComicInfo.xml among them: an archive's, or one
+/// and the bytes of the first ComicInfo.xml among them: an archive's, or one
 /// of `paths`.
-pub(crate) fn pages(paths: &[PathBuf], start: usize) -> anyhow::Result<(Edit, Option<String>)> {
+pub(crate) fn pages(paths: &[PathBuf], start: usize) -> anyhow::Result<(Edit, Option<Vec<u8>>)> {
     let books: Vec<Book> = paths
         .par_iter()
         .map(|path| {
             if is_comic_info(path) {
-                let comic = Some(fs_err::read_to_string(path)?);
+                let comic = Some(fs_err::read(path)?);
                 return Ok(Book {
                     pages: Vec::new(),
                     comic,
@@ -248,7 +264,7 @@ pub(crate) fn pages(paths: &[PathBuf], start: usize) -> anyhow::Result<(Edit, Op
 /// of it is said on standard error, as the command line reports.
 pub(crate) fn book(paths: &[PathBuf]) -> anyhow::Result<Edit> {
     let (mut edit, comic) = pages(paths, 0)?;
-    match comic.as_deref().map(ComicInfo::from_xml) {
+    match comic.as_deref().map(read_comic) {
         None => {}
         Some(Err(error)) => eprintln!("its ComicInfo.xml was left out: {error}"),
         Some(Ok(read)) => {
@@ -268,10 +284,6 @@ fn in_name_order(path: &Path, mut members: Members) -> anyhow::Result<Book> {
         .iter()
         .position(|(name, _)| comic_info(name))
         .map(|at| members.remove(at).1);
-    let comic = comic
-        .map(String::from_utf8)
-        .transpose()
-        .with_context(|| format!("{}'s ComicInfo.xml isn't UTF-8 text", path.display()))?;
     if members.is_empty() {
         bail!("{} holds no images", path.display());
     }
@@ -432,7 +444,18 @@ mod tests {
         let (edit, comic) = read?;
         // A file and a page for each image.
         assert_eq!(edit.ops.len(), 4);
-        assert_eq!(comic.as_deref(), Some(xml));
+        assert_eq!(comic.as_deref(), Some(xml.as_bytes()));
         Ok(())
+    }
+
+    /// A ComicInfo.xml that isn't UTF-8 is unreadable, but one with UTF-8's
+    /// byte order mark reads.
+    #[test]
+    fn a_comicinfo_reads_only_as_utf8() {
+        let latin1 = b"<ComicInfo><Series>Caf\xe9</Series></ComicInfo>";
+        assert!(super::read_comic(latin1).is_err());
+        let marked = b"\xEF\xBB\xBF<ComicInfo><Series>Caf\xc3\xa9</Series></ComicInfo>";
+        let read = super::read_comic(marked).expect("it reads");
+        assert_eq!(read.info.series.as_deref(), Some("Café"));
     }
 }

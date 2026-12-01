@@ -44,7 +44,8 @@ export function LeftSidebar() {
             {t('metadata.title')}
           </TabsTrigger>
         </TabsList>
-        <TabsContent value='pages' className='flex min-h-0 flex-col'>
+        {/* Kept mounted, so the rail keeps its scroll and thumbnails across a look at Metadata. */}
+        <TabsContent value='pages' keepMounted className='flex min-h-0 flex-col'>
           <PageRail />
         </TabsContent>
         <TabsContent value='metadata' className='flex min-h-0 flex-col'>

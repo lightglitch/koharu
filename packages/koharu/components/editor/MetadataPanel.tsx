@@ -7,7 +7,7 @@ import { useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Choice } from '@/components/controls/Choice'
-import { exportMetadata, importMetadata, useFoundMetadata } from '@/lib/metadata'
+import { exportMetadata, hasMetadata, importMetadata, useFoundMetadata } from '@/lib/metadata'
 import { send, useProject } from '@/lib/queries'
 import { clearComic, setComic, setComicField } from '@/lib/scene'
 import { type ComicInfo, type Manga, type YesNo } from '@koharu/ipc/protocol'
@@ -154,6 +154,7 @@ const ageRatings = [
 export function MetadataPanel() {
   const { t } = useTranslation()
   const comic = useProject().data?.meta.comic ?? null
+  const filled = hasMetadata(comic)
   const [clearing, setClearing] = useState(false)
 
   return (
@@ -162,12 +163,12 @@ export function MetadataPanel() {
         <ToolbarButton label={t('metadata.import')} onClick={importMetadata}>
           <FileInput />
         </ToolbarButton>
-        <ToolbarButton label={t('metadata.export')} disabled={!comic} onClick={exportMetadata}>
+        <ToolbarButton label={t('metadata.export')} disabled={!filled} onClick={exportMetadata}>
           <FileOutput />
         </ToolbarButton>
         <ToolbarButton
           label={t('metadata.clear')}
-          disabled={!comic}
+          disabled={!filled}
           destructive
           onClick={() => setClearing(true)}
         >
@@ -175,7 +176,7 @@ export function MetadataPanel() {
         </ToolbarButton>
       </header>
       <ScrollArea className='min-h-0 flex-1' viewportClassName='px-2.5 py-2'>
-        {!comic && (
+        {!filled && (
           <p className='mb-2 text-[10px] leading-4 text-muted-foreground'>{t('metadata.empty')}</p>
         )}
         {sections.map((section) => (

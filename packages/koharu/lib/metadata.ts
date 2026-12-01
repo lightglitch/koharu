@@ -9,6 +9,12 @@ import { send } from '@/lib/queries'
 import { commands, type ComicInfo, type Imported } from '@koharu/ipc/protocol'
 import { toast } from '@koharu/ui/components/toast'
 
+/** Whether `comic` holds anything: one whose fields were all emptied is of no use, as the backend
+ * takes it. */
+export function hasMetadata(comic: ComicInfo | null | undefined): boolean {
+  return Boolean(comic) && Object.values(comic ?? {}).some((value) => value != null)
+}
+
 /** Metadata an import found when the project had its own, which the user keeps or takes. */
 export const useFoundMetadata = create<{
   found: ComicInfo | null

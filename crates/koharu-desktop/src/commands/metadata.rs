@@ -5,14 +5,14 @@
 use std::sync::Arc;
 
 use anyhow::{Context as _, anyhow};
-use koharu_scene::{ComicInfo, Edit, PageInfo};
+use koharu_scene::{Edit, PageInfo};
 use tauri::{State, Window};
 use tauri_runtime_cef::CefRuntime;
 
 use super::{
     Result,
     export::exported_comic,
-    import::{Imported, set_comic},
+    import::{Imported, read_comic, set_comic},
 };
 use crate::app::App;
 
@@ -34,8 +34,7 @@ pub async fn import_metadata(
     };
     let app = Arc::clone(&app);
     Ok(tokio::task::spawn_blocking(move || -> anyhow::Result<_> {
-        let xml = fs_err::read_to_string(&path)?;
-        let read = ComicInfo::from_xml(&xml)
+        let read = read_comic(&fs_err::read(&path)?)
             .map_err(|error| anyhow!("{} isn't a ComicInfo.xml: {error}", path.display()))?;
         app.edit(Edit {
             label: "import_metadata".to_owned(),

@@ -186,7 +186,8 @@ pub fn stop_export() {
 /// The project's metadata as an export writes it, if it has any: in the
 /// translation's language, since the pages are translated. Fork addition.
 pub(crate) fn exported_comic(session: &Mutex<Session>) -> anyhow::Result<Option<ComicInfo>> {
-    let Some(mut comic) = session.lock().project().meta().comic.clone() else {
+    let project = session.lock().project();
+    let Some(mut comic) = super::import::any(project.meta().comic.as_ref()).cloned() else {
         return Ok(None);
     };
     let target = koharu_config::get::<PipelineConfig>()?.translator.target;

@@ -13,7 +13,7 @@ import { checkForUpdates } from '@/components/app/Updater'
 import { useMacOS, WindowControls } from '@/components/app/WindowChrome'
 import { Choice } from '@/components/controls/Choice'
 import { exportProgressChannel } from '@/lib/exportProgress'
-import { exportMetadata, importMetadata } from '@/lib/metadata'
+import { exportMetadata, hasMetadata, importMetadata } from '@/lib/metadata'
 import {
   send,
   useCommand,
@@ -179,7 +179,7 @@ export function TitleBar() {
               <MenubarItem disabled={!project} onClick={importMetadata}>
                 {t('menu.importMetadata')}
               </MenubarItem>
-              <MenubarItem disabled={!project?.meta.comic} onClick={exportMetadata}>
+              <MenubarItem disabled={!hasMetadata(project?.meta.comic)} onClick={exportMetadata}>
                 {t('menu.exportMetadata')}
               </MenubarItem>
               <MenubarSeparator />
@@ -450,7 +450,7 @@ function ExportDialog({
   const [chosen, setQuality] = useState<number>()
   // Fork addition: the project's metadata goes with the pages as ComicInfo.xml unless unticked.
   const [metadata, setMetadata] = useState(true)
-  const hasMetadata = Boolean(useProject().data?.meta.comic)
+  const withMetadata = hasMetadata(useProject().data?.meta.comic)
   const image = options.format === 'cbz' ? cbz : options.format
   // Fork addition: until one is chosen, the quality starts at Settings' for the format.
   const saved = usePreferences().data?.export
@@ -480,7 +480,7 @@ function ExportDialog({
               />
             </>
           )}
-          {hasMetadata && (
+          {withMetadata && (
             <label className='col-span-2 flex items-center gap-2'>
               <Checkbox checked={metadata} onCheckedChange={setMetadata} />
               {t('export.metadata')}
@@ -513,7 +513,7 @@ function ExportDialog({
               run(
                 options.pages,
                 options.format === 'cbz' ? { cbz: format } : { images: format },
-                hasMetadata && metadata,
+                withMetadata && metadata,
                 exportProgressChannel(),
               )
             }}
