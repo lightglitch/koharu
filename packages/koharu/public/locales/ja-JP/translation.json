@@ -362,6 +362,8 @@
     "view": "表示"
   },
   "metadata": {
+    "apply": "適用",
+    "changed": "変更あり",
     "choice": {
       "BlackAndWhite": {
         "No": "いいえ",
@@ -379,10 +381,12 @@
     "clearDescription": "すべての項目が空になります。取り消すと元に戻ります。",
     "clearTitle": "本のメタデータを消去しますか？",
     "countHint": "Kavita は 0 より大きい値をシリーズ完結とみなします。",
+    "discard": "破棄",
+    "draft": "エージェントのモデルがファイルから読み取りました。項目を確認し、誤りを直してから適用してください。",
     "dropped": "ComicInfo の要素 {{count}} 件を除外しました",
     "dropped_one": "ComicInfo の要素 {{count}} 件を除外しました",
     "dropped_other": "ComicInfo の要素 {{count}} 件を除外しました",
-    "empty": "この本にはまだメタデータがありません。ComicInfo.xml を読み込むか、項目を入力してください。CBZ で書き出すと ComicInfo.xml として含まれます。",
+    "empty": "この本にはまだメタデータがありません。ComicInfo.xml、JSON、テキストファイルを読み込むか、項目を入力してください。CBZ で書き出すと ComicInfo.xml として含まれます。",
     "export": "ComicInfo.xml を書き出す…",
     "field": {
       "AgeRating": "年齢区分",
@@ -433,9 +437,10 @@
     "foundDescription": "読み込んだ本には別のメタデータがあります。プロジェクトのものを残しますか、置き換えますか？",
     "foundNamed": "読み込んだ本には別のメタデータ（{{name}}）があります。プロジェクトのものを残しますか、置き換えますか？",
     "foundTitle": "本のメタデータを置き換えますか？",
-    "import": "ComicInfo.xml を読み込む…",
+    "import": "メタデータを読み込む（ComicInfo.xml、JSON、テキスト）…",
     "keep": "残す",
     "listPlaceholder": "カンマ区切り",
+    "reading": "メタデータを読み込み中",
     "replace": "置き換える",
     "section": {
       "book": "本",

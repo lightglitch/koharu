@@ -362,6 +362,8 @@
     "view": "视图"
   },
   "metadata": {
+    "apply": "应用",
+    "changed": "已更改",
     "choice": {
       "BlackAndWhite": {
         "No": "否",
@@ -379,10 +381,12 @@
     "clearDescription": "所有字段都会被清空。撤销即可恢复。",
     "clearTitle": "清除这本书的元数据？",
     "countHint": "Kavita 会把大于 0 的数值视为系列已完结。",
+    "discard": "放弃",
+    "draft": "由代理的模型从文件中读取。请检查各字段，改正错误后再应用。",
     "dropped": "已略过 {{count}} 个 ComicInfo 元素",
     "dropped_one": "已略过 {{count}} 个 ComicInfo 元素",
     "dropped_other": "已略过 {{count}} 个 ComicInfo 元素",
-    "empty": "这本书还没有元数据。导入 ComicInfo.xml 或填写字段；导出 CBZ 时会以 ComicInfo.xml 一并保存。",
+    "empty": "这本书还没有元数据。导入 ComicInfo.xml、JSON 或文本文件，或填写字段；导出 CBZ 时会以 ComicInfo.xml 一并保存。",
     "export": "导出 ComicInfo.xml…",
     "field": {
       "AgeRating": "年龄分级",
@@ -433,9 +437,10 @@
     "foundDescription": "导入的书带有其他元数据。保留项目的元数据，还是替换？",
     "foundNamed": "导入的书带有其他元数据（{{name}}）。保留项目的元数据，还是替换？",
     "foundTitle": "替换这本书的元数据？",
-    "import": "导入 ComicInfo.xml…",
+    "import": "导入元数据（ComicInfo.xml、JSON、文本）…",
     "keep": "保留",
     "listPlaceholder": "以逗号分隔",
+    "reading": "正在读取元数据",
     "replace": "替换",
     "section": {
       "book": "书籍",

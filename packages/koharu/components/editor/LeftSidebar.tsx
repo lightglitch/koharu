@@ -3,10 +3,12 @@
 // Fork addition: upstream's left pane is the page rail alone.
 
 import { Files, Tags } from 'lucide-react'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { FoundMetadataDialog, MetadataPanel } from '@/components/editor/MetadataPanel'
 import { PageRail } from '@/components/editor/PageRail'
+import { useMetadataDraft } from '@/lib/metadata'
 import { useProject } from '@/lib/queries'
 import { useKoharuStore, type LeftPanel } from '@/lib/store'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@koharu/ui/components/tabs'
@@ -18,6 +20,8 @@ export function LeftSidebar() {
   const leftPanel = useKoharuStore((state) => state.leftPanel)
   const showLeftPanel = useKoharuStore((state) => state.showLeftPanel)
   const count = useProject().data?.pages.length ?? 0
+  // A model's reading under review belongs to the open project; it goes as the project closes.
+  useEffect(() => () => useMetadataDraft.getState().discard(), [])
   // The right pane's tabs, shown in the accent colour, hovered or not, their underline too.
   const tab =
     'h-7 min-w-0 flex-none gap-1 px-1.5 text-[10px] font-semibold after:bg-primary data-active:text-primary data-active:hover:text-primary [&_svg]:size-3'

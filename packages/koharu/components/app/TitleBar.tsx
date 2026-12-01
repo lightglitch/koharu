@@ -13,7 +13,7 @@ import { checkForUpdates } from '@/components/app/Updater'
 import { useMacOS, WindowControls } from '@/components/app/WindowChrome'
 import { Choice } from '@/components/controls/Choice'
 import { exportProgressChannel } from '@/lib/exportProgress'
-import { exportMetadata, hasMetadata, importMetadata } from '@/lib/metadata'
+import { exportMetadata, hasMetadata, useImportMetadata } from '@/lib/metadata'
 import {
   send,
   useCommand,
@@ -84,6 +84,7 @@ export function TitleBar() {
   const reading = useKoharuStore((state) => state.reading)
   const setReading = useKoharuStore((state) => state.setReading)
   const { importPages, importing } = useImportPages()
+  const { importMetadata, importingMetadata } = useImportMetadata()
   const updateCheck = useMutation({ mutationFn: () => checkForUpdates(true) })
   // The selection keeps a page an undo or an agent took away.
   const exportable = pages.map(({ id }) => id).filter((id) => selectedPages.includes(id))
@@ -176,7 +177,7 @@ export function TitleBar() {
               />
               {/* Fork addition: the book's metadata on its own, as the Metadata tab has it. */}
               <MenubarSeparator />
-              <MenubarItem disabled={!project} onClick={importMetadata}>
+              <MenubarItem disabled={!project || importingMetadata} onClick={importMetadata}>
                 {t('menu.importMetadata')}
               </MenubarItem>
               <MenubarItem disabled={!hasMetadata(project?.meta.comic)} onClick={exportMetadata}>

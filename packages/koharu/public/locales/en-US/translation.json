@@ -362,6 +362,8 @@
     "view": "View"
   },
   "metadata": {
+    "apply": "Apply",
+    "changed": "changed",
     "choice": {
       "BlackAndWhite": {
         "No": "No",
@@ -379,10 +381,12 @@
     "clearDescription": "Every field is emptied. Undo brings them back.",
     "clearTitle": "Clear the book's metadata?",
     "countHint": "Kavita takes a number above 0 as the series having ended.",
+    "discard": "Discard",
+    "draft": "Read by the agent's model from the file. Check the fields, change what's wrong, then apply.",
     "dropped": "{{count}} ComicInfo elements were left out",
     "dropped_one": "{{count}} ComicInfo element was left out",
     "dropped_other": "{{count}} ComicInfo elements were left out",
-    "empty": "This book has no metadata yet. Import a ComicInfo.xml or fill in the fields; a CBZ export carries them as ComicInfo.xml.",
+    "empty": "This book has no metadata yet. Import a ComicInfo.xml, a JSON or text file, or fill in the fields; a CBZ export carries them as ComicInfo.xml.",
     "export": "Export ComicInfo.xml…",
     "field": {
       "AgeRating": "Age rating",
@@ -433,9 +437,10 @@
     "foundDescription": "The imported book carries other metadata. Keep the project's, or replace it?",
     "foundNamed": "The imported book carries other metadata, for {{name}}. Keep the project's, or replace it?",
     "foundTitle": "Replace the book's metadata?",
-    "import": "Import ComicInfo.xml…",
+    "import": "Import metadata (ComicInfo.xml, JSON, text)…",
     "keep": "Keep",
     "listPlaceholder": "Comma-separated",
+    "reading": "Reading metadata",
     "replace": "Replace",
     "section": {
       "book": "Book",

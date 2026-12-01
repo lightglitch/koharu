@@ -38,6 +38,9 @@ can't. The scene and the pipeline know nothing of tools.
 - **Pages are numbered** from 1, as the user counts them, in the outline and
   `get_page`'s answer: with ids alone, a model asked for page 15 counted down
   the list and read page 11.
+- **The book's metadata** is the project's `meta.comic`, ComicInfo's fields
+  under their ComicInfo.xml names, which the outline carries and the
+  `update_meta` op changes; the prompt says so (a fork addition).
 - **What's sent whole is small.** The outline that goes with every request has
   each page's id and progress and no more, and `get_page` gives a path's bounds
   for the path and leaves out attributes, masks, and clean-ups, as Figma's

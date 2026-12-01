@@ -2,12 +2,18 @@
 
 // Fork addition: the book's metadata, ComicInfo, as a CBZ's ComicInfo.xml carries it.
 
-import { ChevronRight, FileInput, FileOutput, Trash2 } from 'lucide-react'
+import { ChevronRight, FileInput, FileOutput, LoaderCircle, Sparkles, Trash2 } from 'lucide-react'
 import { useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Choice } from '@/components/controls/Choice'
-import { exportMetadata, hasMetadata, importMetadata, useFoundMetadata } from '@/lib/metadata'
+import {
+  exportMetadata,
+  hasMetadata,
+  useFoundMetadata,
+  useImportMetadata,
+  useMetadataDraft,
+} from '@/lib/metadata'
 import { send, useProject } from '@/lib/queries'
 import { clearComic, setComic, setComicField } from '@/lib/scene'
 import { type ComicInfo, type Manga, type YesNo } from '@koharu/ipc/protocol'
@@ -150,33 +156,68 @@ const ageRatings = [
   'X18+',
 ] as const
 
-/** The left pane's Metadata tab: the book's ComicInfo, each field saved as it's left. */
+/** The left pane's Metadata tab: the book's ComicInfo, each field saved as it's left. While a model's
+ * reading of a file is under review, the fields show and change that draft, marking where it
+ * differs from the book's, until it's applied or discarded. */
 export function MetadataPanel() {
   const { t } = useTranslation()
   const comic = useProject().data?.meta.comic ?? null
   const filled = hasMetadata(comic)
   const [clearing, setClearing] = useState(false)
+  const { importMetadata, importingMetadata } = useImportMetadata()
+  const { draft, set: setDraft, discard } = useMetadataDraft()
+  const shown = draft ?? comic
 
   return (
     <div className='flex min-h-0 flex-1 flex-col'>
       <header className='flex h-8 shrink-0 items-center justify-end gap-0.5 border-b border-border/80 px-2'>
-        <ToolbarButton label={t('metadata.import')} onClick={importMetadata}>
-          <FileInput />
+        <ToolbarButton
+          label={importingMetadata ? t('metadata.reading') : t('metadata.import')}
+          disabled={importingMetadata || draft !== null}
+          onClick={importMetadata}
+        >
+          {importingMetadata ? <LoaderCircle className='animate-spin' /> : <FileInput />}
         </ToolbarButton>
-        <ToolbarButton label={t('metadata.export')} disabled={!filled} onClick={exportMetadata}>
+        <ToolbarButton
+          label={t('metadata.export')}
+          disabled={!filled || draft !== null}
+          onClick={exportMetadata}
+        >
           <FileOutput />
         </ToolbarButton>
         <ToolbarButton
           label={t('metadata.clear')}
-          disabled={!filled}
+          disabled={!filled || draft !== null}
           destructive
           onClick={() => setClearing(true)}
         >
           <Trash2 />
         </ToolbarButton>
       </header>
+      {draft && (
+        <div className='shrink-0 border-b border-border/80 bg-primary/[0.06] px-2.5 py-2'>
+          <p className='flex gap-1.5 text-[10px] leading-4'>
+            <Sparkles className='mt-0.5 size-3 shrink-0 text-primary' />
+            {t('metadata.draft')}
+          </p>
+          <div className='mt-2 flex justify-end gap-1.5'>
+            <Button size='xs' variant='outline' onClick={discard}>
+              {t('metadata.discard')}
+            </Button>
+            <Button
+              size='xs'
+              onClick={() => {
+                send(setComic, draft)
+                discard()
+              }}
+            >
+              {t('metadata.apply')}
+            </Button>
+          </div>
+        </div>
+      )}
       <ScrollArea className='min-h-0 flex-1' viewportClassName='px-2.5 py-2'>
-        {!filled && (
+        {!filled && !draft && (
           <p className='mb-2 text-[10px] leading-4 text-muted-foreground'>{t('metadata.empty')}</p>
         )}
         {sections.map((section) => (
@@ -186,9 +227,20 @@ export function MetadataPanel() {
               {t(`metadata.section.${section.id}`)}
             </CollapsibleTrigger>
             <CollapsibleContent className='grid gap-2 pt-1 pb-2'>
-              {section.fields.map((field) => (
-                <MetadataField key={field} field={field} value={comic?.[field] ?? null} />
-              ))}
+              {section.fields.map((field) => {
+                const saved = comic?.[field] ?? null
+                return (
+                  <MetadataField
+                    key={field}
+                    field={field}
+                    value={shown?.[field] ?? null}
+                    changed={draft !== null && (draft[field] ?? null) !== saved}
+                    onSave={(next) =>
+                      draft ? setDraft(field, next) : send(setComicField, field, next)
+                    }
+                  />
+                )
+              })}
             </CollapsibleContent>
           </Collapsible>
         ))}
@@ -252,13 +304,24 @@ function ToolbarButton({
 }
 
 /** One field, its label above it, as the pane is narrow. A text saves when it's left or Enter is
- * pressed, a choice when it's chosen; an empty one unsets the field. */
-function MetadataField({ field, value }: { field: Field; value: ComicInfo[Field] | null }) {
+ * pressed, a choice when it's chosen; an empty one unsets the field. `changed` marks a draft's
+ * value that differs from the book's. */
+function MetadataField({
+  field,
+  value,
+  changed,
+  onSave,
+}: {
+  field: Field
+  value: ComicInfo[Field] | null
+  changed: boolean
+  onSave: (next: ComicInfo[Field] | null) => void
+}) {
   const { t } = useTranslation()
   const label = t(`metadata.field.${field}`)
   const id = `metadata-${field}`
   const save = (next: ComicInfo[Field] | null) => {
-    if (next !== value) send(setComicField, field, next)
+    if (next !== value) onSave(next)
   }
 
   let control
@@ -344,8 +407,14 @@ function MetadataField({ field, value }: { field: Field; value: ComicInfo[Field]
 
   return (
     <div className='grid min-w-0 gap-1'>
-      <label htmlFor={id} className='text-[10px] text-muted-foreground'>
+      <label
+        htmlFor={id}
+        className={
+          changed ? 'text-[10px] font-medium text-primary' : 'text-[10px] text-muted-foreground'
+        }
+      >
         {label}
+        {changed && <span className='sr-only'> ({t('metadata.changed')})</span>}
       </label>
       {control}
       {field === 'Count' && (

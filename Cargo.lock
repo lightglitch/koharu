@@ -5914,6 +5914,7 @@ dependencies = [
  "reqwest",
  "rfd",
  "sanitize-filename",
+ "schemars 1.2.3",
  "sentry",
  "serde",
  "serde_json",

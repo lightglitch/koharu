@@ -656,6 +656,11 @@ export type Imported = {
   dropped: string[]
   /**  Why the ComicInfo.xml found couldn't be read; the pages still came in. */
   unreadable: string | null
+  /**
+   *  Metadata the agent's model read from a file in another format, which
+   *  the user reviews before it's applied.
+   */
+  draft: ComicInfo | null
 }
 
 /**  The inpainters, by id in the section and by name. */
@@ -1745,7 +1750,7 @@ export const commands = {
     ),
   /** Stops the export going on before its next page; a CBZ or PDF it leaves unfinished is deleted. */
   stopExport: () => runner('stop_export', (options) => invoke<null>('stop_export', {}, options)),
-  /** Picks a ComicInfo.xml and makes it the project's metadata in place of what it had, as one undo step. The answer names the elements left out. */
+  /** Picks a file of the book's metadata. A ComicInfo.xml becomes the project's metadata in place of what it had, as one undo step, and the answer names the elements left out. Any other file, such as JSON or text, is read by the agent's model, and the answer holds what it read for the user to review; nothing is applied. */
   importMetadata: () =>
     runner('import_metadata', (options) => invoke<Imported>('import_metadata', {}, options)),
   /** Picks where to save the project's metadata as a ComicInfo.xml, as a CBZ export writes it: in the translation's language, listing every page. */

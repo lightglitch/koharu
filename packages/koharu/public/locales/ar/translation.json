@@ -362,6 +362,8 @@
     "view": "عرض"
   },
   "metadata": {
+    "apply": "تطبيق",
+    "changed": "تغيّر",
     "choice": {
       "BlackAndWhite": {
         "No": "لا",
@@ -379,10 +381,12 @@
     "clearDescription": "تُفرَّغ كل الحقول. التراجع يعيدها.",
     "clearTitle": "مسح البيانات الوصفية للكتاب؟",
     "countHint": "يَعدّ Kavita السلسلة منتهية إذا كان العدد أكبر من 0.",
+    "discard": "تجاهل",
+    "draft": "قرأها نموذج الوكيل من الملف. راجع الحقول وصحّح الخطأ ثم طبّقها.",
     "dropped": "أُهملت {{count}} من عناصر ComicInfo",
     "dropped_one": "أُهمل عنصر واحد من ComicInfo",
     "dropped_other": "أُهملت {{count}} من عناصر ComicInfo",
-    "empty": "لا توجد بيانات وصفية لهذا الكتاب بعد. استورد ملف ComicInfo.xml أو املأ الحقول؛ ويتضمنها تصدير CBZ كملف ComicInfo.xml.",
+    "empty": "لا توجد بيانات وصفية لهذا الكتاب بعد. استورد ملف ComicInfo.xml أو ملف JSON أو نصي، أو املأ الحقول؛ ويتضمنها تصدير CBZ كملف ComicInfo.xml.",
     "export": "تصدير ComicInfo.xml…",
     "field": {
       "AgeRating": "التصنيف العمري",
@@ -433,9 +437,10 @@
     "foundDescription": "يحمل الكتاب المستورد بيانات وصفية أخرى. هل تُبقي بيانات المشروع أم تستبدلها؟",
     "foundNamed": "يحمل الكتاب المستورد بيانات وصفية أخرى، لـ {{name}}. هل تُبقي بيانات المشروع أم تستبدلها؟",
     "foundTitle": "استبدال البيانات الوصفية للكتاب؟",
-    "import": "استيراد ComicInfo.xml…",
+    "import": "استيراد البيانات الوصفية (ComicInfo.xml أو JSON أو نص)…",
     "keep": "إبقاء",
     "listPlaceholder": "مفصولة بفواصل",
+    "reading": "جارٍ قراءة البيانات الوصفية",
     "replace": "استبدال",
     "section": {
       "book": "الكتاب",

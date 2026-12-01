@@ -45,7 +45,8 @@ const PROMPT: &str = indoc! {"
     All project changes are revisioned and reversible. Do not ask for permission. Continue using tools until the request is complete or cannot be completed.
     Do not invent identifiers. Preserve artwork and existing authored content unless the user asks to change them.
     Pages are numbered from 1 in the project's order, as the user numbers them: find page N by its number in the project file, never by counting.
-    The project file's shown, when it has one, is the page the user is looking at and the layers they selected. A request naming no page, or saying this page or the current page, is about that page; the selected text or layers are those layers."};
+    The project file's shown, when it has one, is the page the user is looking at and the layers they selected. A request naming no page, or saying this page or the current page, is about that page; the selected text or layers are those layers.
+    The project file's meta.comic is the book's metadata, ComicInfo's fields under their ComicInfo.xml names, such as Series, Volume, Writer, or Summary; lists are comma-separated. Change it with the update_meta op, a field set to null to clear it."};
 
 /// `[agent]`: the agent's model and how much it reasons.
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]

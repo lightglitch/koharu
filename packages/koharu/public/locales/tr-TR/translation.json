@@ -362,6 +362,8 @@
     "view": "Görünüm"
   },
   "metadata": {
+    "apply": "Uygula",
+    "changed": "değişti",
     "choice": {
       "BlackAndWhite": {
         "No": "Hayır",
@@ -379,10 +381,12 @@
     "clearDescription": "Tüm alanlar boşaltılır. Geri al ile geri gelirler.",
     "clearTitle": "Kitabın üst verileri temizlensin mi?",
     "countHint": "Kavita, 0'dan büyük bir sayıyı serinin bittiği şeklinde yorumlar.",
+    "discard": "Vazgeç",
+    "draft": "Ajanın modeli tarafından dosyadan okundu. Alanları kontrol edin, yanlış olanları düzeltin, sonra uygulayın.",
     "dropped": "{{count}} ComicInfo öğesi dışarıda bırakıldı",
     "dropped_one": "{{count}} ComicInfo öğesi dışarıda bırakıldı",
     "dropped_other": "{{count}} ComicInfo öğesi dışarıda bırakıldı",
-    "empty": "Bu kitabın henüz üst verisi yok. Bir ComicInfo.xml içe aktarın veya alanları doldurun; CBZ dışa aktarımı bunları ComicInfo.xml olarak ekler.",
+    "empty": "Bu kitabın henüz üst verisi yok. Bir ComicInfo.xml, JSON veya metin dosyası içe aktarın ya da alanları doldurun; CBZ dışa aktarımı bunları ComicInfo.xml olarak ekler.",
     "export": "ComicInfo.xml dışa aktar…",
     "field": {
       "AgeRating": "Yaş sınırı",
@@ -433,9 +437,10 @@
     "foundDescription": "İçe aktarılan kitap başka üst veriler taşıyor. Projeninkiler kalsın mı, değiştirilsin mi?",
     "foundNamed": "İçe aktarılan kitap {{name}} için başka üst veriler taşıyor. Projeninkiler kalsın mı, değiştirilsin mi?",
     "foundTitle": "Kitabın üst verileri değiştirilsin mi?",
-    "import": "ComicInfo.xml içe aktar…",
+    "import": "Üst veri içe aktar (ComicInfo.xml, JSON, metin)…",
     "keep": "Koru",
     "listPlaceholder": "Virgülle ayrılmış",
+    "reading": "Üst veriler okunuyor",
     "replace": "Değiştir",
     "section": {
       "book": "Kitap",

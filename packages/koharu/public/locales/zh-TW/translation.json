@@ -362,6 +362,8 @@
     "view": "檢視"
   },
   "metadata": {
+    "apply": "套用",
+    "changed": "已變更",
     "choice": {
       "BlackAndWhite": {
         "No": "否",
@@ -379,10 +381,12 @@
     "clearDescription": "所有欄位都會清空。復原即可還原。",
     "clearTitle": "要清除這本書的中繼資料嗎？",
     "countHint": "Kavita 會將大於 0 的數值視為系列已完結。",
+    "discard": "捨棄",
+    "draft": "由代理的模型從檔案讀取。請檢查各欄位，修正錯誤後再套用。",
     "dropped": "已略過 {{count}} 個 ComicInfo 元素",
     "dropped_one": "已略過 {{count}} 個 ComicInfo 元素",
     "dropped_other": "已略過 {{count}} 個 ComicInfo 元素",
-    "empty": "這本書還沒有中繼資料。請匯入 ComicInfo.xml 或填寫欄位；匯出 CBZ 時會以 ComicInfo.xml 一併保存。",
+    "empty": "這本書還沒有中繼資料。請匯入 ComicInfo.xml、JSON 或文字檔，或填寫欄位；匯出 CBZ 時會以 ComicInfo.xml 一併保存。",
     "export": "匯出 ComicInfo.xml…",
     "field": {
       "AgeRating": "年齡分級",
@@ -433,9 +437,10 @@
     "foundDescription": "匯入的書帶有其他中繼資料。要保留專案的中繼資料，還是取代？",
     "foundNamed": "匯入的書帶有其他中繼資料（{{name}}）。要保留專案的中繼資料，還是取代？",
     "foundTitle": "要取代這本書的中繼資料嗎？",
-    "import": "匯入 ComicInfo.xml…",
+    "import": "匯入中繼資料（ComicInfo.xml、JSON、文字）…",
     "keep": "保留",
     "listPlaceholder": "以逗號分隔",
+    "reading": "正在讀取中繼資料",
     "replace": "取代",
     "section": {
       "book": "書籍",

@@ -257,6 +257,21 @@ Code: `components/editor/LayersHeader.tsx` and
   step when it's left or Enter is pressed, and Import, Export and Clear
   for a `ComicInfo.xml` on its own (`commands/metadata.rs`), which the
   File menu has too.
+- **A file in another format** (`import_metadata` in `commands/metadata.rs`):
+  the Metadata tab's Import, and the File menu's, also take JSON, text,
+  Markdown, NFO, OPF, YAML, or another XML. The agent's model (`[agent]
+  model`, with its reasoning) reads it, held to ComicInfo's schema with
+  every field required and an unknown one null (`answer_schema`), and told
+  to take only what the file says. Nothing is applied: the tab shows the
+  reading as a draft (`useMetadataDraft` in `lib/metadata.ts`), marking the
+  fields that differ from the book's, which can be changed, then **Apply**
+  makes it the metadata in one undo step, or **Discard** drops it.
+- **The agent knows the metadata.** Its prompt (`PROMPT` in
+  `koharu-agent` `agent.rs`) says `meta.comic` is the book's metadata,
+  under ComicInfo's names, changed with `update_meta`, so "set the volume
+  to 3" or "fill in the metadata from this text" edit it. The op's own
+  description stays upstream's: the tools' schemas are held under 32,000
+  characters for a small model's context.
 - **File versions.** The fork's project files carry upstream's version
   with 100 added to its major (`VERSION` and `UPSTREAM` in `koharu-scene`
   `store.rs`): upstream's builds refuse them as too new, and the fork opens

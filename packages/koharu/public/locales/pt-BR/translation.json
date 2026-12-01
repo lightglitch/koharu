@@ -362,6 +362,8 @@
     "view": "Exibir"
   },
   "metadata": {
+    "apply": "Aplicar",
+    "changed": "alterado",
     "choice": {
       "BlackAndWhite": {
         "No": "Não",
@@ -379,10 +381,12 @@
     "clearDescription": "Todos os campos são esvaziados. Desfazer os traz de volta.",
     "clearTitle": "Limpar os metadados do livro?",
     "countHint": "O Kavita considera a série encerrada se o número for maior que 0.",
+    "discard": "Descartar",
+    "draft": "Lido pelo modelo do agente a partir do arquivo. Confira os campos, corrija o que estiver errado e aplique.",
     "dropped": "{{count}} elementos do ComicInfo foram deixados de fora",
     "dropped_one": "{{count}} elemento do ComicInfo foi deixado de fora",
     "dropped_other": "{{count}} elementos do ComicInfo foram deixados de fora",
-    "empty": "Este livro ainda não tem metadados. Importe um ComicInfo.xml ou preencha os campos; uma exportação CBZ os inclui como ComicInfo.xml.",
+    "empty": "Este livro ainda não tem metadados. Importe um ComicInfo.xml, um arquivo JSON ou de texto, ou preencha os campos; uma exportação CBZ os inclui como ComicInfo.xml.",
     "export": "Exportar ComicInfo.xml…",
     "field": {
       "AgeRating": "Classificação etária",
@@ -433,9 +437,10 @@
     "foundDescription": "O livro importado traz outros metadados. Manter os do projeto ou substituí-los?",
     "foundNamed": "O livro importado traz outros metadados, de {{name}}. Manter os do projeto ou substituí-los?",
     "foundTitle": "Substituir os metadados do livro?",
-    "import": "Importar ComicInfo.xml…",
+    "import": "Importar metadados (ComicInfo.xml, JSON, texto)…",
     "keep": "Manter",
     "listPlaceholder": "Separados por vírgulas",
+    "reading": "Lendo metadados",
     "replace": "Substituir",
     "section": {
       "book": "Livro",

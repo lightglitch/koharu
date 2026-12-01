@@ -111,6 +111,9 @@ pub struct Imported {
     pub dropped: Vec<String>,
     /// Why the ComicInfo.xml found couldn't be read; the pages still came in.
     pub unreadable: Option<String>,
+    /// Metadata the agent's model read from a file in another format, which
+    /// the user reviews before it's applied.
+    pub draft: Option<ComicInfo>,
 }
 
 /// ComicInfo.xml, as readers look for it at an archive's root, in any case.

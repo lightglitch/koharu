@@ -362,6 +362,8 @@
     "view": "Ver"
   },
   "metadata": {
+    "apply": "Aplicar",
+    "changed": "cambiado",
     "choice": {
       "BlackAndWhite": {
         "No": "No",
@@ -379,10 +381,12 @@
     "clearDescription": "Se vacían todos los campos. Deshacer los recupera.",
     "clearTitle": "¿Borrar los metadatos del libro?",
     "countHint": "Kavita considera terminada la serie si el número es mayor que 0.",
+    "discard": "Descartar",
+    "draft": "Leído por el modelo del agente a partir del archivo. Revisa los campos, corrige lo que esté mal y aplícalos.",
     "dropped": "Se omitieron {{count}} elementos de ComicInfo",
     "dropped_one": "Se omitió {{count}} elemento de ComicInfo",
     "dropped_other": "Se omitieron {{count}} elementos de ComicInfo",
-    "empty": "Este libro aún no tiene metadatos. Importa un ComicInfo.xml o rellena los campos; una exportación CBZ los incluye como ComicInfo.xml.",
+    "empty": "Este libro aún no tiene metadatos. Importa un ComicInfo.xml, un archivo JSON o de texto, o rellena los campos; una exportación CBZ los incluye como ComicInfo.xml.",
     "export": "Exportar ComicInfo.xml…",
     "field": {
       "AgeRating": "Clasificación por edad",
@@ -433,9 +437,10 @@
     "foundDescription": "El libro importado trae otros metadatos. ¿Conservar los del proyecto o reemplazarlos?",
     "foundNamed": "El libro importado trae otros metadatos, de {{name}}. ¿Conservar los del proyecto o reemplazarlos?",
     "foundTitle": "¿Reemplazar los metadatos del libro?",
-    "import": "Importar ComicInfo.xml…",
+    "import": "Importar metadatos (ComicInfo.xml, JSON, texto)…",
     "keep": "Conservar",
     "listPlaceholder": "Separados por comas",
+    "reading": "Leyendo metadatos",
     "replace": "Reemplazar",
     "section": {
       "book": "Libro",

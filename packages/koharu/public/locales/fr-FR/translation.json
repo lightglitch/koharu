@@ -362,6 +362,8 @@
     "view": "Affichage"
   },
   "metadata": {
+    "apply": "Appliquer",
+    "changed": "modifié",
     "choice": {
       "BlackAndWhite": {
         "No": "Non",
@@ -379,10 +381,12 @@
     "clearDescription": "Tous les champs sont vidés. Annuler les rétablit.",
     "clearTitle": "Effacer les métadonnées du livre ?",
     "countHint": "Kavita considère la série terminée si ce nombre est supérieur à 0.",
+    "discard": "Ignorer",
+    "draft": "Lu par le modèle de l'agent à partir du fichier. Vérifiez les champs, corrigez ce qui est faux, puis appliquez.",
     "dropped": "{{count}} éléments ComicInfo ont été ignorés",
     "dropped_one": "{{count}} élément ComicInfo a été ignoré",
     "dropped_other": "{{count}} éléments ComicInfo ont été ignorés",
-    "empty": "Ce livre n'a pas encore de métadonnées. Importez un ComicInfo.xml ou remplissez les champs ; un export CBZ les inclut en ComicInfo.xml.",
+    "empty": "Ce livre n'a pas encore de métadonnées. Importez un ComicInfo.xml, un fichier JSON ou texte, ou remplissez les champs ; un export CBZ les inclut en ComicInfo.xml.",
     "export": "Exporter ComicInfo.xml…",
     "field": {
       "AgeRating": "Classification par âge",
@@ -433,9 +437,10 @@
     "foundDescription": "Le livre importé contient d'autres métadonnées. Garder celles du projet ou les remplacer ?",
     "foundNamed": "Le livre importé contient d'autres métadonnées, pour {{name}}. Garder celles du projet ou les remplacer ?",
     "foundTitle": "Remplacer les métadonnées du livre ?",
-    "import": "Importer ComicInfo.xml…",
+    "import": "Importer des métadonnées (ComicInfo.xml, JSON, texte)…",
     "keep": "Garder",
     "listPlaceholder": "Séparés par des virgules",
+    "reading": "Lecture des métadonnées",
     "replace": "Remplacer",
     "section": {
       "book": "Livre",

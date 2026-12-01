@@ -362,6 +362,8 @@
     "view": "보기"
   },
   "metadata": {
+    "apply": "적용",
+    "changed": "변경됨",
     "choice": {
       "BlackAndWhite": {
         "No": "아니요",
@@ -379,10 +381,12 @@
     "clearDescription": "모든 항목이 비워집니다. 실행 취소하면 되돌아옵니다.",
     "clearTitle": "책의 메타데이터를 지울까요?",
     "countHint": "Kavita는 0보다 큰 값을 시리즈 완결로 간주합니다.",
+    "discard": "버리기",
+    "draft": "에이전트 모델이 파일에서 읽었습니다. 항목을 확인하고 틀린 곳을 고친 뒤 적용하세요.",
     "dropped": "ComicInfo 요소 {{count}}개를 제외했습니다",
     "dropped_one": "ComicInfo 요소 {{count}}개를 제외했습니다",
     "dropped_other": "ComicInfo 요소 {{count}}개를 제외했습니다",
-    "empty": "이 책에는 아직 메타데이터가 없습니다. ComicInfo.xml을 가져오거나 항목을 채우세요. CBZ로 내보내면 ComicInfo.xml로 포함됩니다.",
+    "empty": "이 책에는 아직 메타데이터가 없습니다. ComicInfo.xml, JSON 또는 텍스트 파일을 가져오거나 항목을 채우세요. CBZ로 내보내면 ComicInfo.xml로 포함됩니다.",
     "export": "ComicInfo.xml 내보내기…",
     "field": {
       "AgeRating": "연령 등급",
@@ -433,9 +437,10 @@
     "foundDescription": "가져온 책에 다른 메타데이터가 있습니다. 프로젝트의 것을 유지할까요, 바꿀까요?",
     "foundNamed": "가져온 책에 다른 메타데이터({{name}})가 있습니다. 프로젝트의 것을 유지할까요, 바꿀까요?",
     "foundTitle": "책의 메타데이터를 바꿀까요?",
-    "import": "ComicInfo.xml 가져오기…",
+    "import": "메타데이터 가져오기(ComicInfo.xml, JSON, 텍스트)…",
     "keep": "유지",
     "listPlaceholder": "쉼표로 구분",
+    "reading": "메타데이터 읽는 중",
     "replace": "바꾸기",
     "section": {
       "book": "책",

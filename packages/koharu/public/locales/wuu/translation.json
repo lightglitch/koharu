@@ -362,6 +362,8 @@
     "view": "视图"
   },
   "metadata": {
+    "apply": "应用",
+    "changed": "改过",
     "choice": {
       "BlackAndWhite": {
         "No": "勿是",
@@ -379,10 +381,12 @@
     "clearDescription": "所有字段侪会清空。撤销就好还原。",
     "clearTitle": "拿迭本书个元数据清脱？",
     "countHint": "Kavita 会拿大于 0 个数值当作系列已经完结。",
+    "discard": "勿要",
+    "draft": "代理个模型从文件里读出来个。检查一记字段，改脱错个，再应用。",
     "dropped": "略过了 {{count}} 个 ComicInfo 元素",
     "dropped_one": "略过了 {{count}} 个 ComicInfo 元素",
     "dropped_other": "略过了 {{count}} 个 ComicInfo 元素",
-    "empty": "迭本书还呒没元数据。导入 ComicInfo.xml 或者填写字段；导出 CBZ 个辰光会当 ComicInfo.xml 一道保存。",
+    "empty": "迭本书还呒没元数据。导入 ComicInfo.xml、JSON 或者文本文件，或者填写字段；导出 CBZ 个辰光会当 ComicInfo.xml 一道保存。",
     "export": "导出 ComicInfo.xml…",
     "field": {
       "AgeRating": "年龄分级",
@@ -433,9 +437,10 @@
     "foundDescription": "导入个书带了别个元数据。保留项目个，还是替换？",
     "foundNamed": "导入个书带了别个元数据（{{name}}）。保留项目个，还是替换？",
     "foundTitle": "替换迭本书个元数据？",
-    "import": "导入 ComicInfo.xml…",
+    "import": "导入元数据（ComicInfo.xml、JSON、文本）…",
     "keep": "保留",
     "listPlaceholder": "用逗号隔开",
+    "reading": "勒读元数据",
     "replace": "替换",
     "section": {
       "book": "书",
