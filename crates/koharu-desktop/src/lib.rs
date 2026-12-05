@@ -7,16 +7,18 @@ pub mod convert;
 mod events;
 mod gallery;
 mod library;
+mod profile;
 mod screen;
+mod strip;
 mod wheel;
 
-use std::sync::Arc;
+use std::{path::PathBuf, sync::Arc};
 
 use anyhow::{Context as _, Result};
 use koharu_pipeline::{Pipeline, PipelineConfig};
 use koharu_renderer::{Gpu, Renderer};
 use sentry::protocol::GpuContext;
-use tauri::Manager as _;
+use tauri::{Manager as _, RunEvent};
 use tauri_plugin_log::{Target, TargetKind, log::LevelFilter};
 use tauri_plugin_window_state::StateFlags;
 use tauri_runtime_cef::{Cef, CefRuntime};
@@ -27,7 +29,8 @@ pub use crate::{commands::bindings, events::bindings as event_bindings};
 /// The projects folder of the app `identifier` names: beside the store in
 /// Koharu's root, and in the app's local data folder otherwise, which is a
 /// per-user install's folder too. That is Tauri's `app_local_data_dir`, which
-/// needs the app this builds.
+/// needs the app this builds. Fork addition, for the command line, which runs
+/// without the app.
 pub(crate) fn projects(identifier: &str) -> Result<std::path::PathBuf> {
     Ok(match koharu_runtime::root() {
         Some(folder) => folder.join("projects"),
@@ -38,7 +41,8 @@ pub(crate) fn projects(identifier: &str) -> Result<std::path::PathBuf> {
     })
 }
 
-pub fn run(context: tauri::Context<CefRuntime>) -> Result<()> {
+/// Runs the app, which opens `files` as a double-click or Open With asked.
+pub fn run(context: tauri::Context<CefRuntime>, files: Vec<PathBuf>) -> Result<()> {
     // One Tokio runtime: async commands run on the one the pipeline's
     // scheduler runs on.
     tauri::async_runtime::set(tokio::runtime::Handle::current());
@@ -96,7 +100,10 @@ pub fn run(context: tauri::Context<CefRuntime>) -> Result<()> {
         // A second launch on this profile, which CEF ends before any plugin runs.
         .on_relaunch({
             let app = Arc::clone(&app);
-            move || app.bring_forward()
+            move |args, directory| {
+                app.opened(args.iter().map(|arg| directory.join(arg)));
+                app.bring_forward();
+            }
         });
     // A shared texture opens only on the GPU that made it.
     let cef = match sharing.flatten() {
@@ -154,8 +161,22 @@ pub fn run(context: tauri::Context<CefRuntime>) -> Result<()> {
             tauri.manage(gallery::client(tauri.handle().clone())?);
             let app = tauri.state::<Arc<App>>();
             app.start(tauri.handle().clone());
-            Ok(screen::open(tauri.handle(), &app.screen, gpu, shared)?)
+            screen::open(tauri.handle(), &app.screen, gpu, shared)?;
+            // After the window opens, as the canvas shows a project only then.
+            app.opened(files);
+            Ok(())
         })
-        .run(context)?;
+        .build(context)?
+        .run(|tauri, event| {
+            match event {
+                // macOS hands a double-clicked or Open With file to the
+                // running app, at launch too, rather than as an argument.
+                RunEvent::Opened { urls } => tauri
+                    .state::<Arc<App>>()
+                    .opened(urls.iter().filter_map(|url| url.to_file_path().ok())),
+                RunEvent::Exit => tauri.state::<Arc<App>>().let_go_of_clipboard(),
+                _ => {}
+            }
+        });
     Ok(())
 }

@@ -10,6 +10,7 @@
     "copyError": "Copier l'erreur",
     "dismiss": "Ignorer",
     "downloadFailed": "Échec du téléchargement.",
+    "downloaded": "{{completed}} sur {{total}}",
     "downloadingFiles": "Téléchargement de {{count}} fichiers",
     "downloadingFiles_one": "Téléchargement de {{count}} fichier",
     "downloadingFiles_other": "Téléchargement de {{count}} fichiers",
@@ -19,7 +20,9 @@
     "modelDownload": "Téléchargement du modèle",
     "processing": "Traitement",
     "stop": "Arrêter",
-    "title": "Activité"
+    "timeLeft": "environ {{time}} restantes",
+    "title": "Activité",
+    "waitingForConnection": "En attente de la connexion…"
   },
   "agent": {
     "cancel": "Annuler",
@@ -49,6 +52,8 @@
   "canvas": {
     "empty": "Sélectionnez une page pour commencer.",
     "notice": {
+      "clone_needs_layer": "Sélectionnez un bloc de texte, un nettoyage ou un calque matriciel où dupliquer.",
+      "clone_needs_source": "Cliquez avec {{alt}} sur une zone propre à copier.",
       "eraser_needs_raster": "Sélectionnez un calque matriciel pour effacer."
     }
   },
@@ -64,6 +69,8 @@
     "back": "Retour",
     "cancel": "Annuler",
     "clearSearch": "Effacer la recherche",
+    "copied": "Copié",
+    "copy": "Copier",
     "loading": "Chargement…"
   },
   "errors": {
@@ -80,23 +87,17 @@
     "title": "Exporter en {{format}}"
   },
   "feedback": {
-    "addScreenshot": "Ajouter une capture d’écran",
     "cancel": "Annuler",
-    "confirm": "Confirmer",
     "email": "E-mail",
     "emailPlaceholder": "votre.adresse@example.org",
     "emptyMessage": "Décrivez ce qui s’est passé.",
     "failed": "Le commentaire n’a pas pu être envoyé. Veuillez réessayer.",
     "forbidden": "Cette version ne peut pas envoyer de commentaires.",
-    "hide": "Masquer",
-    "highlight": "Surligner",
     "message": "Description",
     "messagePlaceholder": "Que s’est-il passé ? À quoi vous attendiez-vous ?",
     "name": "Nom",
     "namePlaceholder": "Votre nom",
     "noClient": "Les commentaires ne sont pas disponibles pour le moment.",
-    "removeHighlight": "Retirer",
-    "removeScreenshot": "Retirer la capture d’écran",
     "required": "(obligatoire)",
     "sent": "Merci pour votre commentaire !",
     "submit": "Envoyer",
@@ -164,9 +165,12 @@
       "add_layer": "Nouveau calque",
       "add_text": "Ajouter du texte",
       "clear_metadata": "Effacer les métadonnées",
+      "clone_stamp": "Tampon de duplication",
       "delete_layers": "Supprimer des calques",
       "delete_pages": "Supprimer des pages",
       "detect": "Détection",
+      "distort": "Déformer",
+      "duplicate_layers": "Dupliquer des calques",
       "edit_frame": "Modifier le cadre",
       "edit_metadata": "Modifier les métadonnées",
       "erase": "Effacer",
@@ -178,6 +182,7 @@
       "move_page": "Déplacer la page",
       "paint": "Peindre",
       "paste_style": "Coller le style",
+      "perspective": "Perspective",
       "recognize": "OCR",
       "replace_metadata": "Remplacer les métadonnées",
       "resize": "Redimensionner",
@@ -187,6 +192,7 @@
       "set_style": "Modifier le style du texte",
       "set_text": "Modifier le texte",
       "set_visibility": "Afficher ou masquer",
+      "skew": "Incliner",
       "translate": "Traduction",
       "update_layer": "Modifier le calque",
       "update_style": "Mettre à jour le style",
@@ -195,9 +201,10 @@
     "title": "Historique"
   },
   "inference": {
-    "contextEmpty": "Contexte : vide",
-    "contextSize": "Contexte : environ {{tokens}} sur {{limit}} jetons",
-    "contextSizeNoLimit": "Contexte : environ {{tokens}} jetons, aucune limite définie",
+    "contextEmpty": "Aucune page traduite depuis l'ouverture du projet",
+    "contextHint": "Chaque page est traduite après les pages précédentes du projet, autant que l'entrée du modèle peut en contenir.",
+    "contextSize": "Dernière page : {{tokens}} sur {{limit}} jetons",
+    "contextSizeNoLimit": "Dernière page : {{tokens}} jetons, aucune limite définie",
     "entireProject": "Projet entier",
     "entireProjectDescription": "Traiter toutes les pages de ce projet.",
     "model": "Modèle",
@@ -206,8 +213,6 @@
     "output": "Sortie",
     "pipelineStages": "Étapes du pipeline",
     "providerDefault": "Par défaut du fournisseur",
-    "resetTranslation": "Réinitialiser le contexte de traduction",
-    "resetTranslationHint": "Traduire la page suivante sans les pages traduites auparavant, comme pour un autre livre.",
     "run": "Lancer",
     "runProcessing": "Lancer le traitement",
     "scope": "Portée",
@@ -227,7 +232,8 @@
     "stageCount_other": "{{count}} étapes",
     "stages": "Étapes",
     "stop": "Arrêter",
-    "stopProcessing": "Arrêter le traitement"
+    "stopProcessing": "Arrêter le traitement",
+    "translationContext": "Contexte de traduction"
   },
   "inspector": {
     "alignBottom": "Aligner en bas",
@@ -243,6 +249,8 @@
     "borderWidth": "Épaisseur du contour",
     "chooseBorderWidth": "Choisir l’épaisseur du contour",
     "chooseFontSize": "Choisir la taille de police",
+    "chooseLeading": "Choisir l’interlignage",
+    "chooseTracking": "Choisir l’approche",
     "emphasis": "Marques d'emphase",
     "emphasisMarks": {
       "circle": "Cercle",
@@ -268,6 +276,7 @@
     },
     "fontWeight": "Graisse",
     "horizontal": "Horizontal",
+    "leading": "Interlignage (%)",
     "opacity": "Opacité",
     "orientation": "Orientation des caractères",
     "orientations": {
@@ -282,6 +291,7 @@
     "text": "Texte",
     "textColor": "Couleur du texte",
     "textDirection": "Sens du texte",
+    "tracking": "Approche (1/1000 em)",
     "translation": "Traduction",
     "type": "Type",
     "vertical": "Vertical"
@@ -334,6 +344,7 @@
   },
   "menu": {
     "about": "À propos",
+    "actualSize": "100 %",
     "checkForUpdates": "Rechercher des mises à jour",
     "closeProject": "Fermer le projet",
     "delete": "Supprimer la sélection",
@@ -347,19 +358,25 @@
     "file": "Fichier",
     "fit": "Ajuster à la fenêtre",
     "github": "GitHub",
+    "grid": "Grille",
     "help": "Aide",
     "history": "Historique",
     "import": "Importer des pages",
     "importMetadata": "Importer les métadonnées…",
     "original": "Afficher l’original",
+    "paste": "Coller",
     "redo": "Rétablir",
+    "rulers": "Règles",
     "saveDefaultStyles": "Enregistrer les styles par défaut",
     "selectAllLayers": "Sélectionner tous les calques",
     "settings": "Paramètres",
+    "snapToGrid": "Magnétisme de la grille",
     "undo": "Annuler",
     "unloadModels": "Décharger les modèles",
     "useDefaultStyles": "Utiliser les styles par défaut",
-    "view": "Affichage"
+    "view": "Affichage",
+    "zoomIn": "Zoom avant",
+    "zoomOut": "Zoom arrière"
   },
   "metadata": {
     "apply": "Appliquer",
@@ -480,7 +497,7 @@
     "deleteSelectedDescription": "Cette action supprime du projet les {{count}} pages sélectionnées. Vous pouvez l’annuler depuis le menu Édition.",
     "deleteSelectedTitle": "Supprimer les {{count}} pages sélectionnées ?",
     "deleteTitle": "Supprimer la page ?",
-    "emptyDescription": "Importez des fichiers image ou un dossier pour ajouter des pages.",
+    "emptyDescription": "Importez ou déposez des fichiers image ou un dossier, ou collez une image, pour ajouter des pages.",
     "emptyTitle": "Aucune page pour l’instant",
     "goToAction": "Aller",
     "goToHint": "Entre 1 et {{count}}",
@@ -568,6 +585,28 @@
       "title": "Apparence"
     },
     "backToEditor": "Retour à l’éditeur",
+    "canvas": {
+      "background": "Arrière-plan",
+      "backgroundDescription": "La couleur autour de la page. Choisissez-en une qui fait ressortir les bords d’une page sombre ou claire.",
+      "color": "Couleur",
+      "colors": {
+        "black": "Noir",
+        "custom": "Personnalisée",
+        "darkGray": "Gris foncé",
+        "default": "Thème",
+        "lightGray": "Gris clair",
+        "mediumGray": "Gris moyen"
+      },
+      "customColor": "Couleur personnalisée",
+      "description": "L’endroit où vous affichez et modifiez chaque page.",
+      "grid": "Grille",
+      "gridDescription": "Affichez-la et activez son magnétisme depuis le menu Affichage.",
+      "gridlineEvery": "Pas (px)",
+      "spacing": "Espacement",
+      "spacingDescription": "L’emplacement de ses lignes, depuis le coin supérieur gauche de la page.",
+      "subdivisions": "Subdivisions",
+      "title": "Zone de travail"
+    },
     "export": {
       "description": "Choisissez la qualité de départ des exports JPEG et WebP.",
       "jpegQuality": "Qualité JPEG",
@@ -588,17 +627,44 @@
       "signedIn": "Connecté en tant que {{name}}",
       "title": "Galerie"
     },
+    "keyboard": {
+      "biggerType": "Augmenter la taille de police",
+      "description": "La touche de chaque commande et de chaque outil, celles de Photoshop au départ. Cliquez sur une touche, puis appuyez sur celle à utiliser à la place.",
+      "layers": "Calques et Histoire",
+      "looserLeading": "Augmenter l’interlignage",
+      "looserTracking": "Augmenter l’approche",
+      "move": "Déplacer",
+      "moveDescription": "{{key}} est pour l’instant la touche de {{holder}}, qui n’en aura plus.",
+      "moveTitle": "Déplacer {{key}} vers {{command}} ?",
+      "noMatch": "Aucune commande ne correspond.",
+      "none": "Aucune",
+      "press": "Appuyez sur une touche…",
+      "resetAll": "Tout réinitialiser",
+      "search": "Rechercher une commande",
+      "smallerType": "Réduire la taille de police",
+      "text": "Texte",
+      "tighterLeading": "Réduire l’interlignage",
+      "tighterTracking": "Réduire l’approche",
+      "title": "Clavier",
+      "tools": "Outils"
+    },
     "loading": "Chargement des préférences…",
     "pipeline": {
+      "advanced": "Avancé",
       "description": "Choisissez les modèles et les options utilisés pour traiter chaque page.",
       "model": "Modèle",
       "modelLabel": "Modèle de {{stage}}",
       "options": {
-        "bubbleThreshold": "Seuil des bulles",
+        "dilation": "Dilatation du masque",
+        "dilationDescription": "Étend chaque masque au-delà de ses glyphes.",
+        "dilationPixels": "Pixels",
+        "onomatopoeia": "Onomatopées",
+        "onomatopoeiaDescription": "Détecte les effets sonores et leur crée des blocs de texte.",
         "onomatopoeiaThreshold": "Seuil des onomatopées",
-        "panelThreshold": "Seuil des cases",
         "prompt": "Prompt",
         "promptDescription": "Ne s’applique qu’aux modèles génératifs.",
+        "style": "Détection du style",
+        "styleDescription": "Reprend le style de l’original.",
         "textThreshold": "Seuil du texte"
       },
       "stages": {
@@ -656,8 +722,10 @@
     },
     "tabs": {
       "appearance": "Apparence",
+      "canvas": "Zone de travail",
       "export": "Exportation",
       "gallery": "Galerie",
+      "keyboard": "Clavier",
       "pipeline": "Pipeline",
       "providers": "Fournisseurs",
       "typesetting": "Moteur de rendu"
@@ -751,24 +819,34 @@
     "weight": "Graisse de {{name}}"
   },
   "tools": {
+    "aligned": "Aligné",
+    "antialias": "Lissage",
     "block": "Bloc de texte",
     "brushSize": "Taille du pinceau",
     "brushSizeInput": "Taille du pinceau",
     "brushSizePixels": "Taille du pinceau : {{size}} pixels",
     "brushSizeShort": "{{size}} px",
+    "clone_stamp": "Tampon de duplication",
     "color_picker": "Pipette",
+    "contiguous": "Pixels contigus",
     "decreaseBrushSize": "Réduire la taille du pinceau",
+    "decreaseTolerance": "Réduire la tolérance",
     "direct_select": "Sélection directe",
     "draw": "Pinceau",
     "eraser": "Gomme",
     "format_painter": "Reproduire la mise en forme",
     "increaseBrushSize": "Augmenter la taille du pinceau",
+    "increaseTolerance": "Augmenter la tolérance",
     "lasso": "Lasso",
+    "magic_wand": "Baguette magique",
     "marquee": "Rectangle de sélection",
     "pan": "Déplacer",
     "remove": "Retirer",
+    "rotate": "Rotation de l’affichage",
     "select": "Sélection",
-    "text": "Texte"
+    "text": "Texte",
+    "tolerance": "Tolérance",
+    "toleranceValue": "Tolérance : {{tolerance}}"
   },
   "updater": {
     "available": {

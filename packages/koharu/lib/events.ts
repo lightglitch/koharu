@@ -13,9 +13,11 @@ import {
   projectKey,
   queryClient,
   refresh,
+  showError,
   thumbnailKey,
   type ProjectView,
 } from './queries'
+import { altLabel } from './shortcuts'
 import {
   receiveCanvasSelection,
   receiveDownload,
@@ -46,6 +48,7 @@ export function hear(active: () => boolean): Promise<void> {
     listen(events.selectionBounds, (selectionBounds) =>
       useKoharuStore.setState({ selectionBounds }),
     ),
+    listen(events.fitScale, (fitScale) => useKoharuStore.setState({ fitScale })),
     listen(events.area, (area) => useKoharuStore.setState({ area })),
     listen(events.typing, (typing) => useKoharuStore.setState({ typing })),
     listen(events.color, (color) => receivePickedColor(toHex(color))),
@@ -53,8 +56,9 @@ export function hear(active: () => boolean): Promise<void> {
       const store = useKoharuStore.getState()
       store.setBrush({ ...store.brush, diameter })
     }),
+    listen(events.tool, (tool) => useKoharuStore.getState().setTool(tool)),
     listen(events.notice, (notice) =>
-      toast.add({ type: 'info', title: i18n.t(`canvas.notice.${notice}`) }),
+      toast.add({ type: 'info', title: i18n.t(`canvas.notice.${notice}`, { alt: altLabel }) }),
     ),
     listen(events.painter, receivePainter),
     listen(events.pipeline, receivePipeline),
@@ -70,22 +74,18 @@ export function hear(active: () => boolean): Promise<void> {
 /** An extension's chapter loading into the open project went further, or failed. */
 function receiveChapter(loading: Loading): void {
   useKoharuStore.setState({ loading })
-  if (loading.error)
-    toast.add({
-      type: 'error',
-      title: i18n.t('reader.loadFailed'),
-      description: loading.error,
-    })
+  if (loading.error) showError(i18n.t('reader.loadFailed'), loading.error)
 }
 
 /** Another project opened, or the open one closed: its selection and its conversation start empty,
  * and no thumbnail is kept, since its pages' revisions aren't. A project told again, after changes
- * the interface missed, is read again, its thumbnails too. */
+ * the interface missed, is read again, its thumbnails too, and its pages' selection starts again
+ * from the page shown, as those changes may have taken selected pages away. */
 function receiveProject(name: string | null): void {
   const previous = queryClient.getQueryData<ProjectView | null>(projectKey)
+  const store = useKoharuStore.getState()
+  store.selectPages([])
   if (previous?.name !== name) {
-    const store = useKoharuStore.getState()
-    store.selectPages([])
     store.selectLayers([])
     useConversation.setState(useConversation.getInitialState())
     // A chapter loads only into the project that's open.
@@ -112,9 +112,12 @@ function receivePage(page: PageId | null): void {
   void refresh(projectKey, pageKey).catch(() => undefined)
 }
 
-/** An edit, undo, or redo, from whichever writer: the project and its shown page are read again,
- * and so are the pages Story lists. */
+/** An edit, undo, or redo, from whichever writer: the pages it took away leave the selection, and
+ * the project and its shown page are read again, and so are the pages Story lists. */
 function receiveChange(change: Change): void {
+  const { selectedPages, selectPages } = useKoharuStore.getState()
+  const kept = selectedPages.filter((page) => !change.pages.removed.includes(page))
+  if (kept.length < selectedPages.length) selectPages(kept)
   const named = [...change.pages.added, ...change.pages.changed]
   queryClient.setQueryData<ProjectView | null>(projectKey, (project) =>
     project

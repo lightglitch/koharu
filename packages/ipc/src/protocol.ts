@@ -91,6 +91,12 @@ export type Area = {
 export type Background = {
   file: Hash
   visible: boolean
+  /**
+   *  The part of the file the page shows, of the page's size, when it shows
+   *  only part: one of the pages a long strip was cut into, which keep the
+   *  strip as one file.
+   */
+  region?: Rect | null
 }
 
 /**
@@ -155,7 +161,7 @@ export type Bounds = {
   height: number
 }
 
-/**  The brush the draw, eraser, and remove tools stroke with. */
+/**  The brush the draw, eraser, remove, and clone stamp tools stroke with. */
 export type Brush = {
   /**  In page pixels. */
   diameter: number
@@ -165,12 +171,16 @@ export type Brush = {
 /**
  *  Where the page shows, for the interface over the canvas: a page point `p`
  *  sits at `p * zoom + (x, y)` in device-independent pixels from the
- *  viewport's corner.
+ *  viewport's corner, turned `turn` degrees clockwise about
+ *  `(about_x, about_y)`.
  */
 export type Camera = {
   zoom: number
   x: number
   y: number
+  turn: number
+  about_x: number
+  about_y: number
 }
 
 /**
@@ -218,6 +228,7 @@ export type CharKey =
   | 'stroke_width'
   | 'orientation'
   | 'emphasis'
+  | 'tracking'
 
 /**
  *  Character values; each is also a mark key on a span, and a mark wins for
@@ -235,6 +246,8 @@ export type CharStyle = {
   orientation?: Orientation | null
   /**  The mark set beside each character. */
   emphasis?: Emphasis | null
+  /**  Space after each character, in thousandths of an em. */
+  tracking?: number | null
 }
 
 /**  The app's theme colours the canvas draws with. */
@@ -243,6 +256,10 @@ export type Colors = {
   workspace: Rgba
   /**  Outlines, handles, and the marquee. */
   selection: Rgba
+  /**  The rulers' ground. */
+  ruler: Rgba
+  /**  The rulers' ticks and numbers. */
+  ruler_ink: Rgba
 }
 
 /**
@@ -343,11 +360,14 @@ export type Content =
     } & Block)
 
 /**
- *  How much of its model's context a project's translation conversation
- *  takes, for the interface to show. Fork addition, with its reset.
+ *  How much of its model's context a project's translation takes, for the
+ *  interface to show. Fork addition.
  */
 export type ContextSize = {
-  /**  About how many tokens the next page's request sends as history. */
+  /**
+   *  The tokens the provider counted for the last page's request: the
+   *  system prompt, the history, and the page.
+   */
   tokens: number
   /**
    *  The model's input limit; `None` when it has none set, as an
@@ -365,25 +385,25 @@ export type Detector = 'koharu-layout-highres'
 
 export type DetectorConfig = {
   model?: Detector
+  /**  Whether onomatopoeia get blocks, as text does. */
+  onomatopoeia?: boolean
   /**
-   *  Each class's lowest confidence a detection keeps, from 0 to 1, or the
-   *  model's own.
+   *  Whether YuzuMarker.FontDetection reads each lettering's style, which
+   *  placement letters its translation in; antique without it.
    */
-  text?: number | null
-  onomatopoeia?: number | null
-  bubble?: number | null
-  panel?: number | null
+  style?: boolean
+  /**  How far a block's mask reaches past its glyphs, in pixels, or a few. */
+  dilation?: number | null
+  thresholds?: Thresholds
 }
 
 /**
- *  The lowest confidence each class keeps when `DetectorConfig` leaves it
- *  unset, as the detector loads it.
+ *  The lowest confidence each lettering class keeps when `Thresholds` leaves
+ *  it unset, as the detector loads it.
  */
 export type DetectorThresholds = {
   text: number
   onomatopoeia: number
-  bubble: number
-  panel: number
 }
 
 export type Direction = 'horizontal' | 'vertical'
@@ -420,10 +440,11 @@ export type Endpoint = {
   base_url?: string | null
   /**
    *  The context window, in tokens, an OpenAI-compatible server runs its
-   *  models with, which it doesn't say: llama.cpp's server runs every model
-   *  it serves with one `--ctx-size`, and Zed's OpenAI-compatible provider
-   *  is told each model's `max_tokens`. A conversation keeps inside it;
-   *  unset, it grows until the server cuts it off.
+   *  models with: llama.cpp's server runs every model it serves with one
+   *  `--ctx-size`, and Zed's OpenAI-compatible provider is told each model's
+   *  `max_tokens`. A conversation keeps inside it; unset, inside the one the
+   *  server's `/models` gives, and with neither, it grows until the server
+   *  cuts it off.
    */
   context_window?: number | null
 }
@@ -591,6 +612,24 @@ export type Frame =
       }
     } & { box?: never })
 
+/**
+ *  Photoshop's grid, over the page and for a drag to snap to: a line every
+ *  `every` page pixels from the page's top left, each span cut into
+ *  `subdivisions`. Its spacing is the host's; until the host sets one there
+ *  is none.
+ */
+export type Grid = {
+  shown: boolean
+  /**
+   *  Whether a drag snaps to its lines, which it does only while they
+   *  show, as Photoshop's Snap To Grid.
+   */
+  snap: boolean
+  /**  In page pixels. */
+  every: number
+  subdivisions: number
+}
+
 /**  A folder of layers, drawn first to last. */
 export type Group = Record<string, never>
 
@@ -641,9 +680,18 @@ export type ImportSource =
   | 'files'
   /**  Every page file directly in a folder. */
   | 'folder'
+  /**  Files and folders dropped on the window. */
+  | { paths: string[] }
+  /**  The clipboard's image; nothing when it holds none. */
+  | 'clipboard'
 
-/**  What an import found besides its pages. Fork addition. */
+/**
+ *  What an import added, and found besides its pages. Fork divergence:
+ *  upstream answers the first page alone.
+ */
 export type Imported = {
+  /**  The first page added, if any. */
+  page: PageId | null
   /**
    *  Metadata the import found and didn't apply, since the project has
    *  metadata of its own that differs; the interface asks which to keep.
@@ -809,7 +857,10 @@ export type Listing = {
 
 /**  How far a chapter's loading went, which the `chapter` event carries. */
 export type Loading = {
-  /**  Its pages in the project so far, and in the chapter. */
+  /**
+   *  Its pages loaded so far, and in the chapter: for a webtoon, the
+   *  site's slices, not the pages they're cut into.
+   */
   loaded: number
   total: number
   /**  Why it stopped, when it failed. */
@@ -871,7 +922,12 @@ export type NewLayer = {
 } & Content
 
 /**  Why a gesture did nothing, for the app to say in the user's language. */
-export type Notice = 'eraser_needs_raster'
+export type Notice =
+  | 'eraser_needs_raster'
+  /**  The clone stamp has no source until an Alt-click sets one. */
+  | 'clone_needs_source'
+  /**  The clone stamp paints only a selected raster, clean-up, or block. */
+  | 'clone_needs_layer'
 
 export type Offset = {
   x: number
@@ -885,12 +941,20 @@ export type Offset = {
 export type Op =
   /**
    *  Add a page at `index`: of `size`, or made from an added file, which
-   *  becomes its background and gives it its size.
+   *  becomes its background and gives it its size, or from the `region` of
+   *  it, which gives it the region's.
    */
-  | { op: 'add_page'; id?: Ref | null; index: number; size?: Size | null; background?: Hash | null }
+  | {
+      op: 'add_page'
+      id?: Ref | null
+      index: number
+      size?: Size | null
+      background?: Hash | null
+      region?: Rect | null
+    }
   /**
-   *  Set or clear a page's background. A new file must be an image of the
-   *  page's size.
+   *  Set or clear a page's background. A new file, or the region of it the
+   *  background shows, must be the page's size.
    */
   | { op: 'set_background'; page: Ref; background: Background | null }
   /**  Move a page to `index`, counted after the page is taken out. */
@@ -940,13 +1004,14 @@ export type Op =
       patch: Value
     }
   /**
-   *  Transform a layer by an affine in page space, by its kind, as
+   *  Transform a layer by a map in page space, by its kind, as
    *  Photoshop's Free Transform does: a text's or an image's `transform`,
    *  a block's translation or, without one, its source, a shape's `path`,
-   *  a panel's or a balloon's `outline`. A raster, a mask, and a block's
-   *  `cleanup` or `mask` only move, by whole pixels. A group fails.
+   *  a panel's or a balloon's `outline`. Only a text takes a perspective.
+   *  A raster, a mask, and a block's `cleanup` or `mask` only move, by
+   *  whole pixels. A group fails.
    */
-  | { op: 'transform_layer'; layer: Ref; transform: Transform }
+  | { op: 'transform_layer'; layer: Ref; transform: Projection }
   /**
    *  Replace a text layer's text, or a block's translation. A block without
    *  one gets one with its source's frame, transform, direction, and style.
@@ -1140,6 +1205,12 @@ export type ProjectAnswer = {
 
 /**  A project, stored once when it is created. */
 export type ProjectId = string
+
+/**
+ *  A text's map onto the page: an affine, as `Transform`, or one with
+ *  Skia's perspective row `[g, h, i]` after it.
+ */
+export type Projection = [number, number, number][]
 
 /**
  *  `[providers]`: where a vendor's server is when it isn't where rig, or
@@ -1350,16 +1421,17 @@ export type Span = {
 }
 
 /**  A stage, in the order a page's stages run. */
-export type Stage =
-  | 'detect'
-  | 'recognize'
-  | 'inpaint'
-  | 'translate'
+export type Stage = 'detect' | 'recognize' | 'inpaint' | 'translate' | 'validate'
+
+/**  The clone stamp's options, as Photoshop's and with its defaults. */
+export type Stamp = {
   /**
-   *  Fork addition: measures the drawn translations and flags what a
-   *  reader would trip on.
+   *  Whether the offset between the source and the first stroke holds for
+   *  every later stroke, rather than each stroke starting again from the
+   *  source.
    */
-  | 'validate'
+  aligned: boolean
+}
 
 export type State = 'Running' | 'Finished' | { Failed: string }
 
@@ -1416,7 +1488,7 @@ export type Text = {
   direction?: Direction
   /**  A BCP 47 tag; `und` when undetermined. */
   language?: string
-  transform?: Transform
+  transform?: Projection
 }
 
 /**  A text's character and paragraph values. */
@@ -1436,6 +1508,15 @@ export type TextStyle = {
   kernel?: Kernel | null
 }
 
+/**
+ *  Each lettering class's lowest confidence a detection keeps, from 0 to 1,
+ *  or the model's own. Balloons and panels keep the model's.
+ */
+export type Thresholds = {
+  text?: number | null
+  onomatopoeia?: number | null
+}
+
 export type Tool =
   | 'select'
   | 'direct_select'
@@ -1446,6 +1527,11 @@ export type Tool =
   | 'marquee'
   /**  Photoshop's Lasso: marks a freehand shape of the page's pixels. */
   | 'lasso'
+  /**
+   *  Photoshop's Magic Wand: marks the page's pixels near the clicked
+   *  one's colour.
+   */
+  | 'magic_wand'
   | 'text'
   /**  Draws a text block, for a text detection missed. */
   | 'block'
@@ -1454,11 +1540,18 @@ export type Tool =
   | 'color_picker'
   | 'remove'
   /**
+   *  Photoshop's Clone Stamp: paints the page's pixels from the spot an
+   *  Alt-click set.
+   */
+  | 'clone_stamp'
+  /**
    *  Fork addition: copies a text's style and pastes it onto others, as
    *  InDesign's Eyedropper does with type.
    */
   | 'format_painter'
   | 'pan'
+  /**  Photoshop's Rotate View: turns the view, not the page. */
+  | 'rotate'
 
 /**  One transfer's whole state. */
 export type Transfer = {
@@ -1586,6 +1679,27 @@ export type Vendor = {
   connected: boolean
 }
 
+/**  A canvas element's rectangle, in CSS pixels from the window's corner. */
+export type Viewport = {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/**  The magic wand's options, as Photoshop's and with its defaults. */
+export type Wand = {
+  /**  How far a pixel's colour may be from the clicked one's, 0 to 255. */
+  tolerance: number
+  /**
+   *  Whether only the pixels connected to the clicked one count, rather
+   *  than every one on the page.
+   */
+  contiguous: boolean
+  /**  Whether the edge is soft. */
+  antialias: boolean
+}
+
 /**
  *  What the chosen tool did: a turn of `steps` notches, clockwise positive,
  *  or a press.
@@ -1639,7 +1753,7 @@ export const commands = {
   redo: () => runner('redo', (options) => invoke<null>('redo', {}, options)),
   /** Goes to the project as it was after `step` steps, as a click in Photoshop's History panel does; 0 is the project as it opened. */
   goTo: (step: number) => runner('go_to', (options) => invoke<null>('go_to', { step }, options)),
-  /** The page as it renders, `HEIGHT` pixels tall, as WebP: drawn twice as large and shrunk, as masks' edges are jagged drawn at that size. */
+  /** The page as it renders, `HEIGHT` pixels tall, or `WEBP_WIDEST` wide for a page too wide for that, as WebP: drawn twice as large and shrunk, as masks' edges are jagged drawn at that size. */
   getPageThumbnail: (page: PageId) =>
     runner('get_page_thumbnail', (options) =>
       invoke<ArrayBuffer>('get_page_thumbnail', { page }, options),
@@ -1650,10 +1764,7 @@ export const commands = {
   /** Stops every run, running and queued; what they finished stays. */
   stopPipeline: () =>
     runner('stop_pipeline', (options) => invoke<null>('stop_pipeline', {}, options)),
-  /** Starts the open project's translation conversation over, as closing the project does: the next page is translated without the pages before it. Fork addition: upstream keeps it until the project closes, or the translator's model, target or instructions change, which lets one story's chapters share it but carries it into an unrelated book. */
-  resetTranslation: () =>
-    runner('reset_translation', (options) => invoke<null>('reset_translation', {}, options)),
-  /** How big the open project's translation conversation is, for the reset's tooltip; `None` while it's empty or a page is being translated. */
+  /** How much of its model's input the open project's last translated page took, for the context indicator's tooltip; `None` before a page was, or while one is being translated. Fork addition. */
   translationContext: () =>
     runner('translation_context', (options) =>
       invoke<ContextSize | null>('translation_context', {}, options),
@@ -1735,7 +1846,7 @@ export const commands = {
     runner('get_font_preview', (options) =>
       invoke<ArrayBuffer>('get_font_preview', { family }, options),
     ),
-  /** Picks files or a folder and adds their pages after the project's last: the files in name order, numbers by value, an archive's or a PDF's own pages in theirs. The first ComicInfo.xml among them, or a folder's own, becomes the project's metadata when it has none, in the same undo step; when it has other metadata, the answer holds the one found. */
+  /** Adds pages after the project's last: from picked or dropped files and folders, in name order, numbers by value, and an archive's or a PDF's own pages in theirs; or from the clipboard's image. The answer holds the first page added, if any. The first ComicInfo.xml among the files, or a folder's own, becomes the project's metadata when it has none, in the same undo step; when it has other metadata, the answer holds the one found. */
   import: (source: ImportSource) =>
     runner('import', (options) => invoke<Imported>('import', { source }, options)),
   /** Picks where the open project's pages go, and writes them there: `pages` alone, or every page when it's `None`, in the project's order, with the project's metadata when `metadata` is set. `on_progress` hears each page written. */
@@ -1748,7 +1859,7 @@ export const commands = {
     runner('export', (options) =>
       invoke<null>('export', { pages, format, metadata, onProgress }, options),
     ),
-  /** Stops the export going on before its next page; a CBZ or PDF it leaves unfinished is deleted. */
+  /** Stops the export going on before its next page; a CBZ or PDF the menu's export leaves unfinished is deleted. */
   stopExport: () => runner('stop_export', (options) => invoke<null>('stop_export', {}, options)),
   /** Picks a file of the book's metadata. A ComicInfo.xml becomes the project's metadata in place of what it had, as one undo step, and the answer names the elements left out. Any other file, such as JSON or text, is read by the agent's model, and the answer holds what it read for the user to review; nothing is applied. */
   importMetadata: () =>
@@ -1761,15 +1872,17 @@ export const commands = {
     runner('get_keyboard', (options) =>
       invoke<{ [key in string]: Place }>('get_keyboard', {}, options),
     ),
-  /** The canvas element's rectangle, in CSS pixels from the window's corner. */
-  setViewport: (x: number, y: number, width: number, height: number) =>
-    runner('set_viewport', (options) =>
-      invoke<null>('set_viewport', { x, y, width, height }, options),
-    ),
+  /** The canvas element's rectangle, or none while the interface lays out no canvas element. */
+  setViewport: (viewport: Viewport | null) =>
+    runner('set_viewport', (options) => invoke<null>('set_viewport', { viewport }, options)),
   setTool: (tool: Tool) =>
     runner('set_tool', (options) => invoke<null>('set_tool', { tool }, options)),
   setBrush: (brush: Brush) =>
     runner('set_brush', (options) => invoke<null>('set_brush', { brush }, options)),
+  setWand: (wand: Wand) =>
+    runner('set_wand', (options) => invoke<null>('set_wand', { wand }, options)),
+  setStamp: (stamp: Stamp) =>
+    runner('set_stamp', (options) => invoke<null>('set_stamp', { stamp }, options)),
   setColors: (colors: Colors) =>
     runner('set_colors', (options) => invoke<null>('set_colors', { colors }, options)),
   /** Whether the Story panel shows, and the text whose entry the pointer is on, which the canvas numbers and outlines. */
@@ -1778,6 +1891,12 @@ export const commands = {
   /** Whether the page shows its scan alone, as Lightroom's Before view shows a photo without its edits. */
   setOriginal: (original: boolean) =>
     runner('set_original', (options) => invoke<null>('set_original', { original }, options)),
+  /** Whether the rulers show along the canvas's top and left, as Photoshop's View → Rulers. */
+  setRulers: (rulers: boolean) =>
+    runner('set_rulers', (options) => invoke<null>('set_rulers', { rulers }, options)),
+  /** The grid over the page, and whether a drag snaps to it. */
+  setGrid: (grid: Grid) =>
+    runner('set_grid', (options) => invoke<null>('set_grid', { grid }, options)),
   /** The type bar's character settings for the text being typed: the selected characters take them, or at a caret the next ones typed. */
   styleTyping: (patch: CharStyle) =>
     runner('style_typing', (options) => invoke<null>('style_typing', { patch }, options)),
@@ -1789,13 +1908,15 @@ export const commands = {
   /** Zooms about the canvas's centre, `zoom` CSS pixels to a page pixel, as the status bar's slider sets it. */
   setZoom: (zoom: number) =>
     runner('set_zoom', (options) => invoke<null>('set_zoom', { zoom }, options)),
+  /** Puts the view upright, as Photoshop's Reset View and a double click on its Rotate View tool do. */
+  resetView: () => runner('reset_view', (options) => invoke<null>('reset_view', {}, options)),
   /** The selection the Layers panel made. */
   select: (layers: LayerId[]) =>
     runner('select', (options) => invoke<null>('select', { layers }, options)),
   /** Moves the selection `dx` and `dy` page pixels with the Move tool, as Photoshop's arrow keys nudge it. */
   nudge: (dx: number, dy: number) =>
     runner('nudge', (options) => invoke<null>('nudge', { dx, dy }, options)),
-  /** Fills the area the marquee and the lasso marked with `model` after `prompt`, or the inpainter's own prompt when there's none, as Photoshop's Generative Fill does with the model its bar shows; `None` while no area is marked. The model is this run's only, in the settings' place. */
+  /** Fills the area the marquee, the lasso, and the magic wand marked with `model` after `prompt`, or the inpainter's own prompt when there's none, as Photoshop's Generative Fill does with the model its bar shows; `None` while no area is marked. The model is this run's only, in the settings' place. */
   fill: (prompt: string | null, model: Inpainter) =>
     runner('fill', (options) => invoke<RunId | null>('fill', { prompt, model }, options)),
   /** Makes the area the marquee and the lasso marked a text block, for text detection missed, as the text block tool makes one over a box, in one undo step. Answers the block, which the interface then runs the pipeline's later stages on, or `None` while no area is marked. The area is dropped. */
@@ -1803,7 +1924,7 @@ export const commands = {
     runner('add_text_from_area', (options) =>
       invoke<LayerId | null>('add_text_from_area', {}, options),
     ),
-  /** Drops the area the marquee and the lasso marked, as Photoshop's Deselect does. */
+  /** Drops the area the marquee, the lasso, and the magic wand marked, as Photoshop's Deselect does. */
   deselect: () => runner('deselect', (options) => invoke<null>('deselect', {}, options)),
   /** Puts `text` on the system clipboard. */
   copyText: (text: string) =>
@@ -1824,6 +1945,8 @@ export const events = {
     listen<LayerId[]>('selection', (event) => handler(event.payload)),
   selectionBounds: (handler: (payload: Bounds | null) => void): Promise<UnlistenFn> =>
     listen<Bounds | null>('selection_bounds', (event) => handler(event.payload)),
+  fitScale: (handler: (payload: number | null) => void): Promise<UnlistenFn> =>
+    listen<number | null>('fit_scale', (event) => handler(event.payload)),
   area: (handler: (payload: Bounds | null) => void): Promise<UnlistenFn> =>
     listen<Bounds | null>('area', (event) => handler(event.payload)),
   camera: (handler: (payload: Camera) => void): Promise<UnlistenFn> =>
@@ -1834,6 +1957,8 @@ export const events = {
     listen<Rgba>('color', (event) => handler(event.payload)),
   brushDiameter: (handler: (payload: number) => void): Promise<UnlistenFn> =>
     listen<number>('brush_diameter', (event) => handler(event.payload)),
+  tool: (handler: (payload: Tool) => void): Promise<UnlistenFn> =>
+    listen<Tool>('tool', (event) => handler(event.payload)),
   notice: (handler: (payload: Notice) => void): Promise<UnlistenFn> =>
     listen<Notice>('notice', (event) => handler(event.payload)),
   painter: (handler: (payload: PainterPress) => void): Promise<UnlistenFn> =>

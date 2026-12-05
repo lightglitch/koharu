@@ -16,10 +16,10 @@ pub fn run_pipeline(app: State<'_, Arc<App>>, target: Target, stages: Vec<Stage>
     Ok(app.process(target, stages.into_iter().collect(), None)?)
 }
 
-/// Fills the area the marquee and the lasso marked with `model` after
-/// `prompt`, or the inpainter's own prompt when there's none, as Photoshop's
-/// Generative Fill does with the model its bar shows; `None` while no area is
-/// marked. The model is this run's only, in the settings' place.
+/// Fills the area the marquee, the lasso, and the magic wand marked with
+/// `model` after `prompt`, or the inpainter's own prompt when there's none, as
+/// Photoshop's Generative Fill does with the model its bar shows; `None` while
+/// no area is marked. The model is this run's only, in the settings' place.
 #[tauri::command]
 #[specta::specta]
 pub async fn fill(
@@ -69,21 +69,9 @@ pub fn stop_pipeline(app: State<'_, Arc<App>>) {
     app.pipeline.stop();
 }
 
-/// Starts the open project's translation conversation over, as closing the
-/// project does: the next page is translated without the pages before it.
-/// Fork addition: upstream keeps it until the project closes, or the
-/// translator's model, target or instructions change, which lets one story's
-/// chapters share it but carries it into an unrelated book.
-#[tauri::command]
-#[specta::specta]
-pub fn reset_translation(app: State<'_, Arc<App>>) {
-    if let Some(project) = app.project.lock().as_ref() {
-        app.pipeline.close(project.session.lock().id());
-    }
-}
-
-/// How big the open project's translation conversation is, for the reset's
-/// tooltip; `None` while it's empty or a page is being translated.
+/// How much of its model's input the open project's last translated page
+/// took, for the context indicator's tooltip; `None` before a page was, or
+/// while one is being translated. Fork addition.
 #[tauri::command]
 #[specta::specta]
 pub async fn translation_context(app: State<'_, Arc<App>>) -> Result<Option<ContextSize>> {

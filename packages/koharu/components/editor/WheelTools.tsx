@@ -3,8 +3,8 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { send } from '@/lib/queries'
 import { showPageBy, useGoToPage } from '@/lib/pages'
+import { send } from '@/lib/queries'
 import { pageKey, queryClient } from '@/lib/queries'
 import { MIN_BRUSH_DIAMETER, maxBrushDiameter, useKoharuStore } from '@/lib/store'
 import { commands, events, type Page, type WheelInput } from '@koharu/ipc/protocol'
@@ -50,6 +50,8 @@ function act(input: WheelInput): void {
       return
     case 'zoom':
       if (input.kind === 'turn') {
+        // No page is shown before the canvas reports its camera.
+        if (state.camera === null) return
         const zoom = state.camera.zoom * NOTCH ** input.steps
         send(commands.setZoom, Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom)))
       } else send(commands.fit)
@@ -62,7 +64,10 @@ function act(input: WheelInput): void {
         const next = scaled === diameter ? diameter + Math.sign(input.steps) : scaled
         const page = queryClient.getQueryData<Page | null>(pageKey)
         const max = maxBrushDiameter(page?.size ?? { width: 2048, height: 2048 })
-        state.setBrush({ ...state.brush, diameter: Math.min(max, Math.max(MIN_BRUSH_DIAMETER, next)) })
+        state.setBrush({
+          ...state.brush,
+          diameter: Math.min(max, Math.max(MIN_BRUSH_DIAMETER, next)),
+        })
       } else state.setTool(state.tool === 'draw' ? 'eraser' : 'draw')
       return
   }

@@ -30,6 +30,7 @@ import { toast } from '@koharu/ui/components/toast'
 
 import i18n from './i18n'
 import { reportImported } from './metadata'
+import { useKoharuStore } from './store'
 
 export const projectKey = ['project'] as const
 export const pageKey = ['page'] as const
@@ -63,15 +64,32 @@ declare module '@tanstack/react-query' {
   }
 }
 
+/** An error's toast, whose message copies for a report. */
+export function showError(title: string, description: string): void {
+  const copy = () =>
+    void navigator.clipboard
+      .writeText(description)
+      .then(() =>
+        toast.update(id, { actionProps: { children: i18n.t('common.copied'), onClick: copy } }),
+      )
+  const id = toast.add({
+    type: 'error',
+    title,
+    description,
+    actionProps: { children: i18n.t('common.copy'), onClick: copy },
+  })
+}
+
 /** A failed command's toast: the desktop rejects with its error's message. */
 function report(error: unknown): void {
-  const description =
+  showError(
+    i18n.t('errors.actionFailed'),
     error instanceof Error
       ? error.message
       : typeof error === 'string'
         ? error
-        : i18n.t('errors.unknown')
-  toast.add({ type: 'error', title: i18n.t('errors.actionFailed'), description })
+        : i18n.t('errors.unknown'),
+  )
 }
 
 /** Every command runs as a query or a mutation, whose failure shows here. Commands go to the
@@ -280,6 +298,22 @@ export function useImportPages() {
     'navigator.importing',
   )
   return { importPages: run, importing: busy }
+}
+
+/** Adds the clipboard's image as a page and shows it, as Photoshop shows what it pastes. */
+export function usePaste() {
+  return useCommand(
+    ['import-pages'],
+    async () => {
+      const { page } = await commands.import('clipboard')
+      if (page === null) return
+      const { selectPages, selectLayers } = useKoharuStore.getState()
+      selectPages([page])
+      selectLayers([])
+      await commands.show(page, null)
+    },
+    'navigator.importing',
+  )
 }
 
 /** Resolves once the shown page has been read since the call: a read already under way, as a

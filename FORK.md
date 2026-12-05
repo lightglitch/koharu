@@ -109,13 +109,14 @@ Code: `components/editor/LayersHeader.tsx` and
 - **Detection thresholds show their defaults** (`PipelinePreferences.tsx`, the
   `detector_thresholds` command in `commands/preferences.rs`,
   `Detector::thresholds` in `koharu-pipeline`, `default_thresholds` in
-  `koharu_layout_highres`). Under each threshold, Settings shows the value an
-  empty one stands for, as the detector loads it: the checkpoint's recommended
-  thresholds, but Koharu's own for sound effects and bubbles. Upstream only
-  says "default".
+  `koharu_layout_highres`). Under the text and sound-effect thresholds, in
+  Settings' Advanced section, Settings shows the value an empty one stands
+  for, as the detector loads it: the checkpoint's recommended threshold for
+  text, and Koharu's own for sound effects. Upstream only says "default".
 - **The Activity panel scrolls** (`components/editor/ActivityCenter.tsx`). Rows
   scroll under the title past a fixed height, so many failures don't grow the
-  panel over the canvas.
+  panel over the canvas. Since 0.116 upstream's panel collapses to its title;
+  the scrolling is inside it.
 
 ### Agent (`crates/koharu-agent`)
 
@@ -203,7 +204,8 @@ Code: `components/editor/LayersHeader.tsx` and
 
 ### Format Painter
 
-- A toolbar tool (paint roller, key `P`, before the Hand) that copies one
+- A toolbar tool (paint roller, key `P`, after the Clone Stamp and before the
+  Hand; Settings → Keyboard can give it another) that copies one
   text's style onto others, as Word's Format Painter and InDesign's
   Eyedropper do with type. Upstream has none.
 - The canvas (`koharu-canvas` `tools/painter.rs`, `Tool::FormatPainter`)
@@ -243,13 +245,16 @@ Code: `components/editor/LayersHeader.tsx` and
   it has other metadata, the interface asks whether to keep it or replace
   it (`FoundMetadataDialog`, `lib/metadata.ts`). Elements left out, or a
   file that couldn't be read, are said in a toast; the pages come in
-  either way. The command line's new project takes the book's metadata.
+  either way. Files dropped on the window, or opened with Koharu, come in
+  the same way (`from_paths`), and so do the agent's `import` tool's, which
+  takes the metadata when the project has none (`found`). The command
+  line's new project takes the book's metadata.
 - **Export** (`commands/export.rs`): a CBZ, or a folder of PNG, JPEG or
   WebP pages, carries the metadata as `ComicInfo.xml`, with `LanguageISO`
   set to the translation's target, since the pages are translated
   (`exported_comic`). The export dialog's **Include metadata** checkbox,
   shown when the project has metadata, leaves it out. The command line's
-  CBZ carries it.
+  CBZ, and the agent's `export` tool's, carry it.
 - **The left pane has tabs** (`components/editor/LeftSidebar.tsx`), as the
   right pane does: **Pages**, the rail, its count on the tab and its
   actions in a toolbar row, as the Layers panel's, and **Metadata**
@@ -272,8 +277,7 @@ Code: `components/editor/LayersHeader.tsx` and
   Teams, Locations, Genre, and Summary (cut at 1,500 characters), so names
   and terms stay the same from the first page. Only when the metadata has
   one of them: otherwise the prompt is upstream's. It's read with each
-  page, so an edit applies from the next one without starting the
-  conversation over.
+  page, so an edit applies from the next one.
 - **The agent knows the metadata.** Its prompt (`PROMPT` in
   `koharu-agent` `agent.rs`) says `meta.comic` is the book's metadata,
   under ComicInfo's names, changed with `update_meta`, so "set the volume
@@ -284,9 +288,10 @@ Code: `components/editor/LayersHeader.tsx` and
   with 100 added to its major (`VERSION` and `UPSTREAM` in `koharu-scene`
   `store.rs`): upstream's builds refuse them as too new, and the fork opens
   its own and upstream's up to the version it builds on. A fork-only
-  addition bumps the patch, this one to 101.3.1. When upstream bumps its
-  version, move both: upstream 1.4.0 makes them 1.4.0 and 101.4.0. A
-  project the fork writes to no longer opens in upstream's release.
+  addition bumps the patch, this one to 1 (since 101.3.1; now 101.6.1 on
+  upstream's 1.6.0). When upstream bumps its version, move both and keep
+  the patch: upstream 1.7.0 makes them 1.7.0 and 101.7.1. A project the
+  fork writes to no longer opens in upstream's release.
 - Upstream keeps no book metadata, and drops a CBZ's `ComicInfo.xml`.
 
 ### Translate a book from the command line
@@ -445,13 +450,16 @@ Code: `components/editor/LayersHeader.tsx` and
     - a cut-off answer.
   - A text it can't find keeps its source. Only an answer with none of the
     page's texts fails, quoting the answer on one line.
-  - A repaired answer enters the conversation history as clean JSON of the
-    texts it gave.
+  - Since 0.116 upstream's history is the project's earlier pages and their
+    translations as they are now, so a repaired answer's texts reach the
+    next page through the project, as any other's.
   - Upstream fails the page.
 - **Copy an error from Activity** (`components/editor/CopyButton.tsx`, and the
   `copy_text` command in `crates/koharu-desktop/src/commands/clipboard.rs`).
   - Each failed page, a whole failed run and a failed download copy to the system
     clipboard through the desktop, not the webview's clipboard API.
+  - Since 0.116 upstream's failed-download row has its own Copy button, through
+    the webview's clipboard; the fork's `Failure` row has the fork's instead.
 - **Export progress, stop, and a starting quality**
   (`crates/koharu-desktop/src/commands/export.rs`: `ExportProgress`,
   `stop_export`, `ExportConfig`).
@@ -461,7 +469,10 @@ Code: `components/editor/LayersHeader.tsx` and
     takes upstream's formats, encoder and dialog, and adds what follows.
   - Every export, a folder's, a CBZ, or a PDF, tells Activity each page
     written, and Stop ends it before its next page (`lib/exportProgress.ts`,
-    passed to every `run` in `TitleBar.tsx`).
+    passed to every `run` in `TitleBar.tsx`). A long strip that goes out
+    as one image counts its pages at once. `write` clears an earlier Stop
+    once it holds upstream's export lock, so the agent's `export` isn't
+    stopped by one; Stop does end the agent's export too.
   - A CBZ or PDF that is stopped or fails is deleted.
   - An `[export]` settings section holds `jpeg_quality` (default 90) and
     `webp_quality` (default 85), each from 1 to 100, on a Settings tab
@@ -472,16 +483,17 @@ Code: `components/editor/LayersHeader.tsx` and
   `commands/import.rs`).
   - It is enabled on the desktop crate only, so the other crates build without
     dav1d. See [AVIF import needs dav1d](#avif-import-needs-dav1d).
-- **Reset translation context** (`components/editor/InferenceControl.tsx`,
-  the `reset_translation` and `translation_context` commands in
-  `commands/processing.rs`, `Pipeline::context_size`, `ContextSize` in
-  `stages/translate/conversation.rs`). Translation keeps one conversation
-  per open project, so a story's chapters share it; a button after Run/Stop
-  starts it over, as closing the project does, for an unrelated book. Its
-  tooltip shows how many tokens the conversation sends as history and the
-  model's input limit, or that none is set. Upstream keeps the conversation
-  until the project closes or the translator's model, target or
-  instructions change, and shows nothing of its size.
+- **Translation context size** (`components/editor/InferenceControl.tsx`,
+  the `translation_context` command in `commands/processing.rs`,
+  `Pipeline::context_size`, `ContextSize` in
+  `stages/translate/conversation.rs`). An indicator after Run/Stop whose
+  tooltip shows the tokens the provider counted for the last translated
+  page's request, and the model's input limit, or that none is set.
+  Upstream shows nothing of it.
+  - Since 0.116 upstream translates each page after the project's earlier
+    pages as they are now, so a story's chapters in one project share them,
+    and deleting pages takes them out. The fork's Reset button, which
+    started the old kept conversation over, was dropped with it.
 - **Not carried: the page's file name in Activity.** Pages on upstream have no
   name any more (`PageSummary` has no label), so Activity says "Page N" only.
 
@@ -593,7 +605,7 @@ because upstream moved or deleted the code a feature hooks into.
 
 - **Generated IPC.** `packages/ipc/src/protocol.ts` is generated. Change the Rust
   types, then run `cargo run -p koharu-desktop --bin ipc` and `bun run format`.
-- **Locale files.** The app has 12 at the time of writing:
+- **Locale files.** The app has 13 at the time of writing:
   `packages/koharu/public/locales/*`. Every string goes in all of them. Strings
   for locales that upstream added after a feature was written are machine
   translations and need review.
@@ -601,7 +613,14 @@ because upstream moved or deleted the code a feature hooks into.
   also needs `#[specta(type = ...)]`, or the IPC generator refuses it.
 - **Project file versions.** When upstream raises its file version, set
   `UPSTREAM` in `koharu-scene` `store.rs` to it and `VERSION` to the same
-  plus 100 in the major, patch 0 (see [Book metadata](#book-metadata-comicinfo)).
+  plus 100 in the major, keeping the fork's patch (see
+  [Book metadata](#book-metadata-comicinfo)).
+- **The agent's tool budget.** `the_tools_leave_a_small_context_room` holds
+  the agent's tool schemas under 32,000 characters, and upstream sits close
+  to it, so fork text in a tool's description or schema must stay short. A
+  `///` doc on one variant of an enum the schemas carry, such as `Stage`,
+  turns the whole enum into a `oneOf` and costs hundreds: the fork's
+  `Stage::Validate` has a `//` comment instead.
 - **Stale crate folders.** An empty leftover folder from a deleted crate (for
   example `crates/koharu-app/`) breaks `cargo` with "failed to load manifest for
   workspace member". Delete the empty folder.

@@ -6,8 +6,8 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  Gauge,
   Play,
-  RotateCcw,
   Settings,
   Sparkles,
   Square,
@@ -79,23 +79,19 @@ export function InferenceControl({
         <span>{running ? t('inference.stop') : t('inference.run')}</span>
       </Button>
 
-      {/* Fork addition: translation keeps one conversation per project, so a story's chapters
-          share it; this starts it over for an unrelated book. */}
+      {/* Fork addition: how much of the translation model's input the last page took. */}
       <Tooltip>
         <TooltipTrigger
           render={
-            <Button
-              type='button'
-              variant='ghost'
-              size='icon-sm'
-              className='rounded-lg text-muted-foreground'
-              disabled={Boolean(running)}
-              aria-label={t('inference.resetTranslation')}
-              onClick={() => send(commands.resetTranslation)}
+            <span
+              tabIndex={0}
+              role='img'
+              aria-label={t('inference.translationContext')}
+              className='flex size-7 items-center justify-center rounded-lg text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40'
             />
           }
         >
-          <RotateCcw className='size-3' />
+          <Gauge className='size-3' />
         </TooltipTrigger>
         <TooltipContent side='bottom'>
           <TranslationContextHint />
@@ -105,8 +101,8 @@ export function InferenceControl({
   )
 }
 
-/** The reset's tooltip: what it does, and how much the translation conversation holds now, read
- * each time it opens. Fork addition. */
+/** The context indicator's tooltip: what each page is translated after, and how many tokens the
+ * provider counted for the last page's request, read each time it opens. Fork addition. */
 function TranslationContextHint() {
   const { t, i18n } = useTranslation()
   const size = useQuery({
@@ -118,7 +114,7 @@ function TranslationContextHint() {
   const tokens = size ? number.format(size.tokens) : ''
   return (
     <span className='grid max-w-64 gap-0.5'>
-      <span>{t('inference.resetTranslationHint')}</span>
+      <span>{t('inference.contextHint')}</span>
       <span className='opacity-70'>
         {!size
           ? t('inference.contextEmpty')

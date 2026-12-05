@@ -1,11 +1,13 @@
 //! Export: every page, or some of them, as PNG, JPEG, WebP, or PSD files in a
-//! folder, as a CBZ of images, or as a PDF, telling its progress as it goes
-//! until stopped. A CBZ or a folder of images carries the project's
-//! metadata as ComicInfo.xml (a fork addition).
+//! folder, as a CBZ of images, or as a PDF. As images, the pages a long strip
+//! was cut into go out as that strip again. The menu picks where they go in a
+//! dialog, and the agent's `export` tool is told. An export tells its
+//! progress as it goes until stopped, and a CBZ or a folder of images carries
+//! the project's metadata as ComicInfo.xml (fork additions).
 
 use std::{
     io::Write as _,
-    path::Path,
+    path::{Path, PathBuf},
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -22,13 +24,17 @@ use image::{
     },
     imageops,
 };
+use koharu_agent::{failed, schema};
 use koharu_pipeline::PipelineConfig;
 use koharu_psd::Labels;
 use koharu_renderer::Renderer;
-use koharu_scene::{ComicInfo, PageId, PageInfo, Session};
+use koharu_scene::{Background, ComicInfo, PageId, PageInfo, Project, Session};
 use krilla::{Document, geom::Size, image::Image, page::PageSettings};
 use parking_lot::Mutex;
+use rig_core::tool::{Tool, ToolContext, ToolExecutionError};
+use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
+use serde_json::Value;
 use specta::Type;
 use tauri::{State, Window, ipc::Channel};
 use tauri_runtime_cef::CefRuntime;
@@ -38,7 +44,7 @@ use crate::app::App;
 
 /// What the pages go out as: a folder of images or of PSDs, a CBZ of
 /// images, or a PDF.
-#[derive(Clone, Debug, Deserialize, Type)]
+#[derive(Clone, Debug, Deserialize, Type, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ExportFormat {
     Images(ImageFormat),
@@ -49,14 +55,32 @@ pub enum ExportFormat {
     Pdf,
 }
 
+impl ExportFormat {
+    /// The extension of the one file the pages go out as, or none when each
+    /// is a file of its own in a folder.
+    fn extension(&self) -> Option<&'static str> {
+        match self {
+            Self::Images(_) | Self::Psd(_) => None,
+            Self::Cbz(_) => Some("cbz"),
+            Self::Pdf => Some("pdf"),
+        }
+    }
+}
+
 /// How a flattened page is written: PNG's without loss, JPEG's and WebP's at
 /// a quality from 1 to 100.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Type)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Type, JsonSchema)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum ImageFormat {
     Png,
-    Jpeg { quality: u8 },
-    Webp { quality: u8 },
+    Jpeg {
+        #[schemars(range(min = 1, max = 100))]
+        quality: u8,
+    },
+    Webp {
+        #[schemars(range(min = 1, max = 100))]
+        quality: u8,
+    },
 }
 
 impl ImageFormat {
@@ -66,6 +90,21 @@ impl ImageFormat {
             Self::Jpeg { .. } => "jpg",
             Self::Webp { .. } => "webp",
         }
+    }
+
+    /// Fails for an image larger than the format holds: JPEG's sides are 16
+    /// bits, and libwebp's `WEBP_MAX_DIMENSION` is 16383.
+    fn check(self, width: u32, height: u32) -> anyhow::Result<()> {
+        let (name, largest) = match self {
+            Self::Png => return Ok(()),
+            Self::Jpeg { .. } => ("JPEG", 65_535),
+            Self::Webp { .. } => ("WebP", 16_383),
+        };
+        ensure!(
+            width.max(height) <= largest,
+            "a {name} image is at most {largest} pixels a side, and this one is {width}×{height}"
+        );
+        Ok(())
     }
 
     fn encode(self, image: RgbaImage) -> anyhow::Result<Vec<u8>> {
@@ -98,11 +137,6 @@ impl ImageFormat {
             // libwebp leaves out the alpha of a page with no transparency.
             Self::Webp { quality } => {
                 let (width, height) = image.dimensions();
-                // libwebp's `WEBP_MAX_DIMENSION`.
-                ensure!(
-                    width.max(height) <= 16383,
-                    "a WebP image is at most 16383 pixels a side, and the page is {width}×{height}"
-                );
                 bytes = webp::Encoder::from_rgba(image.as_raw(), width, height)
                     .encode_simple(false, quality.into())
                     .map_err(|error| anyhow!("libwebp failed with {error:?}"))?
@@ -175,8 +209,8 @@ pub struct ExportProgress {
 /// Whether `stop_export` asked the export going on to stop.
 static STOPPING: AtomicBool = AtomicBool::new(false);
 
-/// Stops the export going on before its next page; a CBZ or PDF it leaves
-/// unfinished is deleted.
+/// Stops the export going on before its next page; a CBZ or PDF the menu's
+/// export leaves unfinished is deleted.
 #[tauri::command]
 #[specta::specta]
 pub fn stop_export() {
@@ -216,17 +250,17 @@ pub async fn export(
         .map(|project| project.name.clone())
         .context("no project is open")?;
     let dialog = rfd::AsyncFileDialog::new().set_parent(&window);
-    let extension = match format {
-        ExportFormat::Images(_) | ExportFormat::Psd(_) => None,
-        ExportFormat::Cbz(_) => Some("cbz"),
-        ExportFormat::Pdf => Some("pdf"),
-    };
-    let destination = match extension {
+    let destination = match format.extension() {
         None => dialog.pick_folder().await,
-        Some(extension) => {
+        Some(e) => {
+            // Both cases on Linux, as import's Pages filter.
+            let pattern = match cfg!(target_os = "linux") {
+                true => String::from_iter(e.chars().map(|c| format!("[{c}{}]", c.to_uppercase()))),
+                false => e.to_owned(),
+            };
             dialog
-                .set_file_name(format!("{name}.{extension}"))
-                .add_filter(extension.to_uppercase(), &[extension])
+                .set_file_name(format!("{name}.{e}"))
+                .add_filter(e.to_uppercase(), &[pattern])
                 .save_file()
                 .await
         }
@@ -235,22 +269,21 @@ pub async fn export(
         return Ok(());
     };
     let app = Arc::clone(&app);
-    STOPPING.store(false, Ordering::Relaxed);
-    Ok(tokio::task::spawn_blocking(move || {
+    let file = format.extension().is_some();
+    tokio::task::spawn_blocking(move || {
         let progress = |done, total| {
             let _ = on_progress.send(ExportProgress { done, total });
         };
         let written = app.session().and_then(|session| {
-            let comic = if metadata {
-                exported_comic(&session)?
-            } else {
-                None
+            let comic = match metadata {
+                true => exported_comic(&session)?,
+                false => None,
             };
             write(
                 &session,
                 &app.renderer,
                 pages.as_deref(),
-                &format,
+                format,
                 comic.as_ref(),
                 &destination,
                 progress,
@@ -258,32 +291,132 @@ pub async fn export(
         });
         // A CBZ or PDF left unfinished, stopped or failed, is no file anyone
         // could read; a folder export's files stay as written.
-        if extension.is_some() && !matches!(written, Ok(true)) {
+        if file && !matches!(written, Ok(Some(_))) {
             let _ = fs_err::remove_file(&destination);
         }
-        written.map(|_| ())
+        written
     })
-    .await??)
+    .await??;
+    Ok(())
 }
 
-/// Writes `pages`, or every page when it's `None`, telling `progress` each
-/// page written; `false` when stopped first. A CBZ or a folder of images
-/// carries `comic` as ComicInfo.xml, listing the pages written.
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ExportArgs {
+    /// Where the pages go on this machine, as an absolute path: the folder
+    /// images or PSDs are written into, made if it isn't there, or the
+    /// `.cbz` or `.pdf` file itself.
+    destination: PathBuf,
+    /// The pages to export, which go out in the project's order whatever
+    /// theirs; every page when left out.
+    pages: Option<Vec<PageId>>,
+    /// What the pages go out as.
+    format: ExportFormat,
+}
+
+/// The agent's `export`: the menu's, to where it's told.
+pub(crate) struct Export;
+
+impl Tool for Export {
+    const NAME: &'static str = "export";
+    type Args = ExportArgs;
+    type Output = Vec<String>;
+    type Error = ToolExecutionError;
+
+    fn description(&self) -> String {
+        "Write the project's pages, or some of them, to files on this machine as the editor's \
+         export does: PNG, JPEG, WebP, or layered PSD files in a folder, each named by its page's \
+         number in the project, or one CBZ or PDF. Replaces the files already there. Answers the \
+         names of the files written."
+            .to_owned()
+    }
+
+    fn parameters(&self) -> Value {
+        schema::<ExportArgs>()
+    }
+
+    async fn call(
+        &self,
+        context: &mut ToolContext,
+        args: ExportArgs,
+    ) -> std::result::Result<Vec<String>, Self::Error> {
+        let tools = koharu_agent::project(context)?;
+        let ExportArgs {
+            destination,
+            pages,
+            format,
+        } = args;
+        // On a blocking thread, an export already writing finishes even when
+        // the call is dropped.
+        tokio::task::spawn_blocking(move || {
+            if !destination.is_absolute() {
+                return Err(failed("the destination isn't an absolute path"));
+            }
+            // So a model's CBZ or PDF replaces no file of another kind.
+            if let Some(extension) = format.extension()
+                && !destination
+                    .extension()
+                    .is_some_and(|its| its.eq_ignore_ascii_case(extension))
+            {
+                return Err(failed(format!("the destination isn't a .{extension} file")));
+            }
+            let all = || tools.session().lock().project().pages().count();
+            if pages.as_ref().map_or_else(all, Vec::len) == 0 {
+                return Err(failed("there are no pages to export"));
+            }
+            // Fork: with the project's metadata, as the menu's export.
+            let written = exported_comic(tools.session()).and_then(|comic| {
+                write(
+                    tools.session(),
+                    tools.renderer(),
+                    pages.as_deref(),
+                    format,
+                    comic.as_ref(),
+                    &destination,
+                    |_, _| {},
+                )
+            });
+            match written {
+                Ok(Some(written)) => Ok(written),
+                Ok(None) => Err(failed("the export was stopped")),
+                Err(error) => Err(failed(format!("{error:#}"))),
+            }
+        })
+        .await
+        .map_err(failed)?
+    }
+}
+
+/// Held by the export that's writing. Another is refused, not kept waiting,
+/// so two never write the same file, and none starts after its caller left.
+static EXPORTING: Mutex<()> = Mutex::new(());
+
+/// Writes the project's pages to `destination`, a folder for images and PSDs,
+/// made if it isn't there, or the file itself for a CBZ or a PDF: `pages`
+/// alone, or every page when it's `None`, in the project's order. A page the
+/// project doesn't have fails it before anything is written, and so does
+/// another export still writing. Answers the names of the files written, or
+/// `None` when `stop_export` stopped it first. Fork: it tells `progress` each
+/// page written, and a CBZ or a folder of images carries `comic` as
+/// ComicInfo.xml, listing the images written.
 pub(crate) fn write(
     session: &Mutex<Session>,
     renderer: &Renderer,
     pages: Option<&[PageId]>,
-    format: &ExportFormat,
+    format: ExportFormat,
     comic: Option<&ComicInfo>,
     destination: &Path,
     progress: impl Fn(u32, u32),
-) -> anyhow::Result<bool> {
-    let order: Vec<PageId> = session
-        .lock()
-        .project()
-        .pages()
-        .map(|page| page.id)
-        .collect();
+) -> anyhow::Result<Option<Vec<String>>> {
+    let project = session.lock().project();
+    for page in pages.into_iter().flatten() {
+        project.page(*page)?;
+    }
+    let order: Vec<PageId> = project.pages().map(|page| page.id).collect();
+    let _exporting = EXPORTING
+        .try_lock()
+        .context("another export is still writing")?;
+    STOPPING.store(false, Ordering::Relaxed);
     let digits = order.len().to_string().len().max(3);
     // A page keeps its number in the project whichever pages go with it, so
     // one exported again replaces its own file.
@@ -293,83 +426,185 @@ pub(crate) fn write(
         .filter(|(_, page)| pages.is_none_or(|pages| pages.contains(page)))
         .map(|(index, &page)| (format!("{:0digits$}", index + 1), page))
         .collect();
-    let draw = |page| -> anyhow::Result<RgbaImage> {
-        let frame = renderer.render(&session.lock(), page)?;
-        Ok(frame.rasterize()?.image)
+    let total = pages.len() as u32;
+    let done = std::cell::Cell::new(0);
+    progress(0, total);
+    // After `count` more pages are written: whether to stop before the next.
+    let told = |count: usize| {
+        done.set(done.get() + count as u32);
+        progress(done.get(), total);
+        STOPPING.load(Ordering::Relaxed)
     };
-    let mut archive = match format {
-        ExportFormat::Cbz(_) => Some(::zip::ZipWriter::new(File::create(destination)?)),
-        ExportFormat::Images(_) | ExportFormat::Psd(_) | ExportFormat::Pdf => None,
-    };
-    let mut document = matches!(format, ExportFormat::Pdf).then(Document::new);
     // Each image written's size, for ComicInfo.xml's `Pages`.
     let mut sizes = Vec::new();
-    let mut draw_image = |page| -> anyhow::Result<RgbaImage> {
-        let image = draw(page)?;
-        sizes.push(PageInfo {
-            width: image.width(),
-            height: image.height(),
-        });
-        Ok(image)
+    let comic = |sizes: &[PageInfo]| comic.map(|comic| comic.to_xml(sizes).into_bytes());
+    let passing = renderer.passing();
+    let draw = |page| -> anyhow::Result<RgbaImage> {
+        let frame = passing.render(&session.lock(), page)?;
+        Ok(frame.rasterize()?.image)
     };
-    let total = pages.len() as u32;
-    progress(0, total);
-    for (done, (number, page)) in pages.into_iter().enumerate() {
-        if STOPPING.load(Ordering::Relaxed) {
-            return Ok(false);
+    let join = |run: &Run| -> anyhow::Result<RgbaImage> {
+        if let [page] = run.pages[..] {
+            return draw(page);
         }
-        match format {
-            ExportFormat::Images(format) => fs_err::write(
-                destination.join(format!("{number}.{}", format.extension())),
-                format.encode(draw_image(page)?)?,
-            )?,
-            ExportFormat::Psd(labels) => {
-                let psd = koharu_psd::export(&session.lock(), renderer, page, labels)?;
-                fs_err::write(destination.join(format!("{number}.psd")), psd)?;
+        let mut strip = RgbaImage::new(run.width, run.height);
+        let mut top = 0;
+        for &page in &run.pages {
+            let image = draw(page)?;
+            imageops::replace(&mut strip, &image, 0, top);
+            top += i64::from(image.height());
+        }
+        Ok(strip)
+    };
+    if format.extension().is_none() {
+        fs_err::create_dir_all(destination)?;
+    }
+    let mut written = Vec::new();
+    // The files before a page that fails stay in the folder, so the failure
+    // names them.
+    let mut file = |name: String, bytes: anyhow::Result<Vec<u8>>| {
+        bytes
+            .and_then(|bytes| Ok(fs_err::write(destination.join(&name), bytes)?))
+            .with_context(|| format!("wrote {written:?}, then failed on {name}"))?;
+        written.push(name);
+        anyhow::Ok(())
+    };
+    match format {
+        ExportFormat::Images(format) => {
+            for run in runs(&project, pages, format)? {
+                let image = join(&run).and_then(|image| {
+                    sizes.push(PageInfo {
+                        width: image.width(),
+                        height: image.height(),
+                    });
+                    format.encode(image)
+                });
+                file(format!("{}.{}", run.number, format.extension()), image)?;
+                if told(run.pages.len()) {
+                    return Ok(None);
+                }
             }
-            ExportFormat::Cbz(format) => {
-                let archive = archive.as_mut().expect("a CBZ export has its archive");
-                // Already-compressed images gain nothing from deflate.
-                let options = ::zip::write::SimpleFileOptions::default()
-                    .compression_method(::zip::CompressionMethod::Stored);
-                archive.start_file(format!("{number}.{}", format.extension()), options)?;
-                archive.write_all(&format.encode(draw_image(page)?)?)?;
+            if let Some(xml) = comic(&sizes) {
+                file("ComicInfo.xml".to_owned(), Ok(xml))?;
             }
-            ExportFormat::Pdf => {
+        }
+        ExportFormat::Psd(labels) => {
+            for (number, page) in pages {
+                let psd = koharu_psd::export(&session.lock(), renderer, page, &labels);
+                file(format!("{number}.psd"), psd.map_err(Into::into))?;
+                if told(1) {
+                    return Ok(None);
+                }
+            }
+        }
+        ExportFormat::Cbz(format) => {
+            let runs = runs(&project, pages, format)?;
+            let mut archive = ::zip::ZipWriter::new(File::create(destination)?);
+            // Already-compressed images gain nothing from deflate.
+            let options = ::zip::write::SimpleFileOptions::default()
+                .compression_method(::zip::CompressionMethod::Stored);
+            for run in runs {
+                let image = join(&run)?;
+                sizes.push(PageInfo {
+                    width: image.width(),
+                    height: image.height(),
+                });
+                archive.start_file(format!("{}.{}", run.number, format.extension()), options)?;
+                archive.write_all(&format.encode(image)?)?;
+                if told(run.pages.len()) {
+                    return Ok(None);
+                }
+            }
+            if let Some(xml) = comic(&sizes) {
+                archive.start_file("ComicInfo.xml", ::zip::write::SimpleFileOptions::default())?;
+                archive.write_all(&xml)?;
+            }
+            archive.finish()?;
+            written.extend(file_name(destination));
+        }
+        ExportFormat::Pdf => {
+            let mut document = Document::new();
+            for (_, page) in pages {
                 let image = draw(page)?;
                 let (width, height) = image.dimensions();
                 // Import's own scale, so a page read back keeps its pixels.
                 let size = Size::from_wh(width as f32 / PDF_SCALE, height as f32 / PDF_SCALE)
                     .context("a page has no pixels")?;
                 document
-                    .as_mut()
-                    .expect("a PDF export has its document")
                     .start_page_with(PageSettings::new(size))
                     .surface()
                     .draw_image(Image::from_rgba8(image.into_raw(), width, height), size);
+                if told(1) {
+                    return Ok(None);
+                }
             }
+            fs_err::write(destination, document.finish()?)?;
+            written.extend(file_name(destination));
         }
-        progress(done as u32 + 1, total);
     }
-    let comic = comic.map(|comic| comic.to_xml(&sizes));
-    match (comic, format) {
-        (Some(comic), ExportFormat::Cbz(_)) => {
-            let archive = archive.as_mut().expect("a CBZ export has its archive");
-            archive.start_file("ComicInfo.xml", ::zip::write::SimpleFileOptions::default())?;
-            archive.write_all(comic.as_bytes())?;
+    Ok(Some(written))
+}
+
+/// Pages that go out as one image: a page, or a run of the pages a long strip
+/// was cut into, each showing the part of it right under the last's, joined
+/// as Clip Studio Paint's Export webtoon writes a long canvas whole. It takes
+/// its first page's number, so exporting it again replaces its own file.
+struct Run {
+    number: String,
+    pages: Vec<PageId>,
+    width: u32,
+    height: u32,
+}
+
+/// `pages`, numbered, as the images they go out as in `format`; fails before
+/// any is drawn when one is larger than it holds.
+fn runs(
+    project: &Project,
+    pages: impl IntoIterator<Item = (String, PageId)>,
+    format: ImageFormat,
+) -> anyhow::Result<Vec<Run>> {
+    let mut runs: Vec<Run> = Vec::new();
+    let mut last = None;
+    for (number, id) in pages {
+        let page = project.page(id)?;
+        match runs.last_mut() {
+            Some(run) if continues(last, page.background) => {
+                run.pages.push(id);
+                run.height += page.size.height;
+            }
+            _ => runs.push(Run {
+                number,
+                pages: vec![id],
+                width: page.size.width,
+                height: page.size.height,
+            }),
         }
-        (Some(comic), ExportFormat::Images(_)) => {
-            fs_err::write(destination.join("ComicInfo.xml"), comic)?;
-        }
-        _ => {}
+        last = page.background;
     }
-    if let Some(archive) = archive {
-        archive.finish()?;
+    for run in &runs {
+        format.check(run.width, run.height)?;
     }
-    if let Some(document) = document {
-        fs_err::write(destination, document.finish()?)?;
-    }
-    Ok(true)
+    Ok(runs)
+}
+
+/// Whether a page with background `next` shows the part of a strip right
+/// under one with `previous`.
+fn continues(previous: Option<Background>, next: Option<Background>) -> bool {
+    let (Some(previous), Some(next)) = (previous, next) else {
+        return false;
+    };
+    let (Some(above), Some(below)) = (previous.region, next.region) else {
+        return false;
+    };
+    previous.file == next.file
+        && above.x == below.x
+        && above.width == below.width
+        && i64::from(above.y) + i64::from(above.height) == i64::from(below.y)
+}
+
+/// The name of the file at `path`.
+fn file_name(path: &Path) -> Option<String> {
+    Some(path.file_name()?.to_string_lossy().into_owned())
 }
 
 #[cfg(test)]

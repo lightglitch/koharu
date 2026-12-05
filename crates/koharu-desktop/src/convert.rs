@@ -244,18 +244,18 @@ async fn process(
                 &session,
                 &renderer,
                 None,
-                &ExportFormat::Cbz(format),
+                ExportFormat::Cbz(format),
                 comic.as_ref(),
                 &output,
                 progress,
             )
         });
-        if written.is_err() {
+        if !matches!(written, Ok(Some(_))) {
             let _ = fs_err::remove_file(&output);
         }
         written
     })
     .await??;
-    anyhow::ensure!(written, "the export was stopped");
+    anyhow::ensure!(written.is_some(), "the export was stopped");
     Ok(matches!(outcome, Outcome::Done))
 }

@@ -108,25 +108,24 @@ impl Pipeline {
         self.send(Command::Unload);
     }
 
-    /// Forgets a project's translation conversation: the project closed, or
-    /// the user starts it over.
+    /// Forgets the translation conversation of a project that closed.
     pub fn close(&self, project: ProjectId) {
         self.send(Command::Close(project));
     }
 
-    /// How big `project`'s translation conversation is; `None` while it's
-    /// empty or a page is being translated.
+    /// How much of its model's context `project`'s last translated page took;
+    /// `None` before one was, or while a page is being translated.
     pub async fn context_size(&self, project: ProjectId) -> Option<ContextSize> {
         let (answer, size) = oneshot::channel();
         self.send(Command::Size(project, answer));
         size.await.ok().flatten()
     }
 
+    /// Tells the scheduler `command`, unless the runtime shutting down as
+    /// Koharu quits ended it, which leaves nothing to tell; a panic closes
+    /// Koharu, so nothing else ends it first.
     fn send(&self, command: Command) {
-        self.0
-            .commands
-            .send(command)
-            .unwrap_or_else(|_| panic!("the scheduler runs while the pipeline does"));
+        let _ = self.0.commands.send(command);
     }
 }
 

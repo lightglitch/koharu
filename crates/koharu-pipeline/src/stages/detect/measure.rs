@@ -24,6 +24,8 @@ use crate::{
 pub(super) async fn measure(task: &Task, config: &PipelineConfig) -> anyhow::Result<()> {
     let member = &task.members[0];
     let read = member.clone();
+    // Without the font model, as detection, it reads no style.
+    let style = config.detector.style;
     let found = tokio::task::spawn_blocking(move || -> anyhow::Result<_> {
         let _span =
             tracing::info_span!("measure", stage = %Stage::Detect, page = read.index + 1).entered();
@@ -86,7 +88,7 @@ pub(super) async fn measure(task: &Task, config: &PipelineConfig) -> anyhow::Res
                 lettering.typography(&pixels)
             })
             .collect();
-        let crops = layers::crops(&letterings, &pixels);
+        let crops = style.then(|| layers::crops(&letterings, &pixels));
         Ok(Some((ids, letterings, typography, crops)))
     })
     .await??;
@@ -98,7 +100,10 @@ pub(super) async fn measure(task: &Task, config: &PipelineConfig) -> anyhow::Res
     }
     let key = key(Stage::Detect, config).expect("a detector is Koharu's");
     let model = config.detector.model;
-    let kernels = kernels(task, member, key, model, crops, letterings.len()).await?;
+    let kernels = match crops {
+        None => vec![None; letterings.len()],
+        Some(crops) => kernels(task, member, key, model, crops, letterings.len()).await?,
+    };
     let name = model.to_string();
     member
         .apply(Stage::Detect, move |session| {

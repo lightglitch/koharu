@@ -2,7 +2,7 @@
 
 use anyhow::{Context as _, Result, anyhow, bail, ensure};
 use koharu_llm::{
-    Context, KOHARU, PromptError,
+    KOHARU, PromptError,
     rig::{
         completion::{
             AssistantContent, GenerationOptions, Message, Reasoning, Usage,
@@ -13,9 +13,10 @@ use koharu_llm::{
         structured_output::json_in_text,
     },
 };
+use rig_memory::estimate_message_tokens;
 use serde_json::{Map, Value, json};
 
-use super::{Conversation, repair};
+use super::{Conversation, Exchange, repair};
 use crate::stages::Failed;
 
 pub(super) struct Turn<'a> {
@@ -38,7 +39,7 @@ impl<'a> Turn<'a> {
         let keys = keys(texts.len());
         Self {
             system,
-            page: numbered(&keys, texts.iter().map(String::as_str)),
+            page: numbered(&keys, texts),
             keys,
             texts,
             image,
@@ -46,36 +47,42 @@ impl<'a> Turn<'a> {
         }
     }
 
-    /// The page's translations, recorded in `conversation` once they pass.
+    /// The page's translations, asked after as many exchanges of `history` as
+    /// `conversation` finds room for.
     pub(super) async fn take(
         self,
         conversation: &mut Conversation,
+        history: &[Exchange],
         model: &DynModel<Completion>,
     ) -> Result<Vec<String>> {
-        let next = Message::user(self.page.clone());
-        conversation.context.fit(model, &next).await;
-        let mut asked = self.ask(model, &mut conversation.context).await?;
+        let message = self.message(model);
+        // What every request sends beside the history, as rig estimates it.
+        let system = Message::System {
+            content: self.system.clone(),
+        };
+        let asked = estimate_message_tokens(&system) + estimate_message_tokens(&message);
+        let window = conversation.window(history, asked, model);
+        let (mut translations, mut usage, mut sent) = self.ask(model, &message, window).await?;
         // A small model can answer a page with its answer to the page
         // before, word for word, as Index-Translate 2B did on one of 16
         // Blue Archive pages; without that answer to copy, it reads the page.
-        if self.echoes(&asked.0, conversation.last.as_ref()) {
+        if self.echoes(&translations, history.last()) {
             tracing::info!("the answer echoed the page before's; asking again without the history");
-            asked = self.ask(model, &mut Context::default()).await?;
+            (translations, usage, sent) = self.ask(model, &message, &[]).await?;
         }
-        let (translations, messages, usage) = asked;
-        conversation.context.record([(remembered(messages), usage)]);
-        conversation.last = Some((self.texts.to_vec(), translations.clone()));
+        conversation.record(window, sent, asked, &usage);
         Ok(translations)
     }
 
-    /// The page asked after `context`, and again with each remedy for why it
-    /// got no answer: its translations, the turn's messages, and their usage.
-    async fn ask(
+    /// `message` asked after `history`, and again with each remedy for why it
+    /// got no answer: its translations, the usage the provider counted for the
+    /// request that got them, and the history that request sent.
+    async fn ask<'h>(
         &self,
         model: &DynModel<Completion>,
-        context: &mut Context,
-    ) -> Result<(Vec<String>, Vec<Message>, Usage)> {
-        let page = self.message(model);
+        message: &Message,
+        history: &'h [Exchange],
+    ) -> Result<(Vec<String>, Usage, &'h [Exchange])> {
         let mut options = GenerationOptions::default();
         if let Some(reasoning) = self.reasoning {
             options = options.reasoning(reasoning);
@@ -84,60 +91,49 @@ impl<'a> Turn<'a> {
             .preamble(&self.system)
             .options(options)
             .build();
-        let request = |context: &Context| {
-            let history = context.messages().iter();
-            agent
-                .prompt(page.clone())
-                .history(history.map(|message| Message::clone(message)))
+        let request = |exchanges: &[Exchange]| {
+            let history = exchanges.iter().flat_map(|it| it.messages.iter().cloned());
+            agent.prompt(message.clone()).history(history)
         };
-        let mut answer = request(context).await;
+        let mut sent = history;
+        let mut answer = request(sent).await;
         let remedies = match &answer {
             Ok(_) => &[],
-            Err(error) => remedies(error, model, context),
+            Err(error) => remedies(error, model, sent),
         };
         for remedy in remedies {
             tracing::info!(?remedy, "asking the page again");
             answer = match remedy {
-                Remedy::Alone => request(&Context::default()).await,
-                Remedy::Halved => {
-                    context.halve();
-                    request(context).await
+                Remedy::Alone => {
+                    sent = &[];
+                    request(sent).await
                 }
-                Remedy::Warmer(temperature) => request(context).temperature(*temperature).await,
+                Remedy::Halved => {
+                    sent = &sent[sent.len().div_ceil(2)..];
+                    request(sent).await
+                }
+                Remedy::Warmer(temperature) => request(sent).temperature(*temperature).await,
             };
             if answer.is_ok() {
                 break;
             }
         }
         let response = answer.map_err(failure)?;
-        let (translations, repaired) = self.read(&response.output()).map_err(Failed)?;
-        // The first call's covers the history, the page, and an answer, as the
-        // conversation keeps them; one asked again also read the first answer.
+        let translations = self.read(&response.output()).map_err(Failed)?;
+        // The first call's covers the system prompt, the history, and the
+        // page; one asked again also read the first answer.
         let usage = response
             .completion_calls
             .first()
             .map_or_else(Usage::default, |call| call.usage);
-        let mut messages = response.messages;
-        // A repaired answer enters the history as the clean JSON of the texts
-        // it did give, so later turns copy no broken JSON nor learn to answer
-        // with the source; the page counts as answered, as its translated
-        // texts are worth carrying to the next page.
-        if let Some(answered) = repaired
-            && let Some(answer) = messages
-                .iter_mut()
-                .rev()
-                .find(|message| matches!(message, Message::Assistant(_)))
-        {
-            *answer = Message::assistant(answered);
-        }
-        Ok((translations, messages, usage))
+        Ok((translations, usage, sent))
     }
 
-    /// The page's translations in `answer`, and when it had to be repaired,
-    /// the answer as the history keeps it.
-    fn read(&self, answer: &str) -> Result<(Vec<String>, Option<String>)> {
+    /// The page's translations in `answer`. The history is the project's
+    /// translations, so a repaired answer needs no clean copy of its own.
+    fn read(&self, answer: &str) -> Result<Vec<String>> {
         let strict = match answers(answer, &self.keys) {
-            Ok(translations) => return Ok((translations, None)),
+            Ok(translations) => return Ok(translations),
             Err(error) => error,
         };
         // Fork divergence: upstream fails the page here. A text the answer
@@ -164,19 +160,11 @@ impl<'a> Turn<'a> {
                 "repaired the answer; the texts it lacks keep their source",
             ),
         }
-        let (keys, texts): (Vec<String>, Vec<&str>) = self
-            .keys
-            .iter()
-            .zip(&found)
-            .filter_map(|(key, text)| Some((key.clone(), text.as_deref()?)))
-            .unzip();
-        let answered = numbered(&keys, texts.into_iter());
-        let translations = found
+        Ok(found
             .into_iter()
             .zip(self.texts)
             .map(|(found, text)| found.unwrap_or_else(|| text.clone()))
-            .collect();
-        Ok((translations, Some(answered)))
+            .collect())
     }
 
     /// The page's texts, after the page itself when the model sees it, which
@@ -203,16 +191,16 @@ impl<'a> Turn<'a> {
 
     /// Whether `translations` repeat the `last` page's, in order, for at least
     /// two texts and half of them, though the texts differ.
-    fn echoes(&self, translations: &[String], last: Option<&(Vec<String>, Vec<String>)>) -> bool {
-        let Some((texts, answers)) = last else {
+    fn echoes(&self, translations: &[String], last: Option<&Exchange>) -> bool {
+        let Some(last) = last else {
             return false;
         };
         let same = translations
             .iter()
-            .zip(answers)
+            .zip(&last.translations)
             .filter(|(new, old)| new == old)
             .count();
-        texts.as_slice() != self.texts && same >= 2 && 2 * same >= translations.len()
+        last.texts.as_slice() != self.texts && same >= 2 && 2 * same >= translations.len()
     }
 }
 
@@ -257,7 +245,7 @@ enum Remedy {
 fn remedies(
     error: &PromptError,
     model: &DynModel<Completion>,
-    context: &Context,
+    history: &[Exchange],
 ) -> &'static [Remedy] {
     let spec = model.spec();
     match Refusal::of(error) {
@@ -267,7 +255,7 @@ fn remedies(
         Some(Refusal::CutOff) if spec.is_some_and(|it| it.provider.vendor() == KOHARU) => {
             &[Remedy::Warmer(0.4), Remedy::Warmer(0.8)]
         }
-        _ if context.messages().is_empty() => &[],
+        _ if history.is_empty() => &[],
         // The history may be what's blocked.
         Some(Refusal::Blocked) => &[Remedy::Alone],
         Some(Refusal::TooLong) => &[Remedy::Halved],
@@ -319,7 +307,7 @@ pub(crate) fn remembered(mut messages: Vec<Message>) -> Vec<Message> {
 
 /// A key for each of `count` texts, numbered from 1 and padded to one width,
 /// so they sort in reading order wherever an object's keys are sorted.
-fn keys(count: usize) -> Vec<String> {
+pub(super) fn keys(count: usize) -> Vec<String> {
     let width = count.to_string().len();
     (1..=count)
         .map(|number| format!("{number:0width$}"))
@@ -327,7 +315,7 @@ fn keys(count: usize) -> Vec<String> {
 }
 
 /// The page as a JSON object of `keys` to `texts`, a text a line, in order.
-fn numbered<'t>(keys: &[String], texts: impl Iterator<Item = &'t str>) -> String {
+pub(super) fn numbered(keys: &[String], texts: &[String]) -> String {
     let lines = keys
         .iter()
         .zip(texts)
@@ -392,7 +380,7 @@ mod tests {
         .priced_as(ModelSpec::new(ProviderId::declare(KOHARU)?, "mock"));
         let texts = ["ぎゃああ".to_owned()];
         let answer = Turn::new("Translate.".to_owned(), &texts, None, None)
-            .take(&mut Conversation::new(), &mock.clone().erase())
+            .take(&mut Conversation::default(), &[], &mock.clone().erase())
             .await?;
         assert_eq!(answer, ["Argh!"]);
         let requests = mock.requests();
@@ -432,21 +420,14 @@ mod tests {
     fn a_repaired_answer_keeps_the_source_where_it_lacks_a_text() {
         let texts = ["やあ", "元気？", "!?"].map(str::to_owned);
         let turn = Turn::new(String::new(), &texts, None, None);
-        let (translations, history) = turn
+        let translations = turn
             .read("```json\n{\"1\": \"Hi\", \"3\": \"!?\"}\n```")
             .expect("a repaired answer");
         assert_eq!(translations, ["Hi", "元気？", "!?"]);
-        assert_eq!(
-            history.as_deref(),
-            Some("{\n  \"1\": \"Hi\",\n  \"3\": \"!?\"\n}")
-        );
         let strict = turn
             .read(r#"{"1": "Hi", "2": "Fine?", "3": "!?"}"#)
             .expect("an answer");
-        assert_eq!(
-            strict,
-            (vec!["Hi".into(), "Fine?".into(), "!?".into()], None)
-        );
+        assert_eq!(strict, ["Hi", "Fine?", "!?"]);
         let error = turn.read("no\nJSON").expect_err("nothing to repair");
         assert!(
             format!("{error:#}").contains(r"the answer was: no\nJSON"),

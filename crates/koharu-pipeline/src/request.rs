@@ -67,8 +67,10 @@ pub enum Stage {
     Recognize,
     Inpaint,
     Translate,
-    /// Fork addition: measures the drawn translations and flags what a
-    /// reader would trip on.
+    // Fork addition: measures the drawn translations and flags what a reader
+    // would trip on. Not a doc comment: one documented variant makes the
+    // agent's schema of the stages a `oneOf`, too large for its tools'
+    // budget.
     Validate,
 }
 

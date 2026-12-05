@@ -1,6 +1,6 @@
 //! The commands the React interface calls.
 
-mod agent;
+pub(crate) mod agent;
 mod canvas;
 mod clipboard;
 #[cfg(debug_assertions)]
@@ -76,7 +76,6 @@ pub fn handler() -> impl Fn(Invoke<CefRuntime>) -> bool + Send + Sync + 'static 
         pages::get_page_thumbnail,
         processing::run_pipeline,
         processing::stop_pipeline,
-        processing::reset_translation,
         processing::translation_context,
         processing::unload,
         processing::get_pipeline_events,
@@ -112,13 +111,18 @@ pub fn handler() -> impl Fn(Invoke<CefRuntime>) -> bool + Send + Sync + 'static 
         canvas::set_viewport,
         canvas::set_tool,
         canvas::set_brush,
+        canvas::set_wand,
+        canvas::set_stamp,
         canvas::set_colors,
         canvas::set_story,
         canvas::set_original,
+        canvas::set_rulers,
+        canvas::set_grid,
         canvas::style_typing,
         canvas::annotate_typing,
         canvas::fit,
         canvas::set_zoom,
+        canvas::reset_view,
         canvas::select,
         canvas::nudge,
         processing::fill,
@@ -126,8 +130,7 @@ pub fn handler() -> impl Fn(Invoke<CefRuntime>) -> bool + Send + Sync + 'static 
         canvas::deselect,
         clipboard::copy_text,
         wheel::show_wheel_tools,
-        #[cfg(debug_assertions)]
-        debug::capture,
+        canvas::capture,
         #[cfg(debug_assertions)]
         debug::debug_pointer,
     ];
@@ -169,7 +172,6 @@ pub fn bindings(types: &mut Types) -> Vec<Function> {
         pages::get_page_thumbnail,
         processing::run_pipeline,
         processing::stop_pipeline,
-        processing::reset_translation,
         processing::translation_context,
         processing::unload,
         processing::get_pipeline_events,
@@ -205,13 +207,18 @@ pub fn bindings(types: &mut Types) -> Vec<Function> {
         canvas::set_viewport,
         canvas::set_tool,
         canvas::set_brush,
+        canvas::set_wand,
+        canvas::set_stamp,
         canvas::set_colors,
         canvas::set_story,
         canvas::set_original,
+        canvas::set_rulers,
+        canvas::set_grid,
         canvas::style_typing,
         canvas::annotate_typing,
         canvas::fit,
         canvas::set_zoom,
+        canvas::reset_view,
         canvas::select,
         canvas::nudge,
         processing::fill,

@@ -31,12 +31,13 @@ const APPLICATION_ID: i32 = 0x4B48_5255;
 /// are upstream's version with 100 added to its major, so upstream's builds
 /// refuse them as too new rather than fail on a field they don't know, and a
 /// fork-only addition bumps the patch, which upstream doesn't use. Each
-/// upstream bump moves `UPSTREAM` and this: 1.4.0 makes them 1.4.0 and
-/// 101.4.0. 101.3.1 adds the book's metadata (`Meta::comic`).
-const VERSION: Version = Version::new(101, 3, 1);
+/// upstream bump moves `UPSTREAM` and this, keeping the fork's patch: 1.7.0
+/// makes them 1.7.0 and 101.7.1. The patch's 1 is the book's metadata
+/// (`Meta::comic`), since 101.3.1.
+const VERSION: Version = Version::new(101, 6, 1);
 /// Upstream's version this one builds on, the newest of upstream's files this
 /// build opens.
-const UPSTREAM: Version = Version::new(1, 3, 0);
+const UPSTREAM: Version = Version::new(1, 6, 0);
 /// What each version added to the tables, which a file from before it takes
 /// in this build's first write to it, in upstream's versions; a fork file
 /// has all of upstream's up to its own.

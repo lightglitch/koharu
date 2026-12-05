@@ -10,6 +10,7 @@
     "copyError": "Copiar error",
     "dismiss": "Descartar",
     "downloadFailed": "Error en la descarga.",
+    "downloaded": "{{completed}} de {{total}}",
     "downloadingFiles": "Descargando {{count}} archivos",
     "downloadingFiles_one": "Descargando {{count}} archivos",
     "downloadingFiles_other": "Descargando {{count}} archivos",
@@ -19,7 +20,9 @@
     "modelDownload": "Descarga del modelo",
     "processing": "Procesando",
     "stop": "Detener",
-    "title": "Actividad"
+    "timeLeft": "quedan unos {{time}}",
+    "title": "Actividad",
+    "waitingForConnection": "Esperando la conexión…"
   },
   "agent": {
     "cancel": "Cancelar",
@@ -49,6 +52,8 @@
   "canvas": {
     "empty": "Selecciona una página para empezar.",
     "notice": {
+      "clone_needs_layer": "Selecciona un bloque de texto, una limpieza o una capa ráster donde clonar.",
+      "clone_needs_source": "Haz clic con {{alt}} en una zona limpia para copiarla.",
       "eraser_needs_raster": "Selecciona una capa ráster para borrar."
     }
   },
@@ -64,6 +69,8 @@
     "back": "Atrás",
     "cancel": "Cancelar",
     "clearSearch": "Borrar búsqueda",
+    "copied": "Copiado",
+    "copy": "Copiar",
     "loading": "Cargando…"
   },
   "errors": {
@@ -80,23 +87,17 @@
     "title": "Exportar {{format}}"
   },
   "feedback": {
-    "addScreenshot": "Añadir captura de pantalla",
     "cancel": "Cancelar",
-    "confirm": "Confirmar",
     "email": "Correo electrónico",
     "emailPlaceholder": "tu.correo@example.org",
     "emptyMessage": "Describe lo que ha pasado.",
     "failed": "No se pudieron enviar los comentarios. Inténtalo de nuevo.",
     "forbidden": "Esta versión no puede enviar comentarios.",
-    "hide": "Ocultar",
-    "highlight": "Resaltar",
     "message": "Descripción",
     "messagePlaceholder": "¿Qué ha pasado? ¿Qué esperabas?",
     "name": "Nombre",
     "namePlaceholder": "Tu nombre",
     "noClient": "Los comentarios no están disponibles ahora mismo.",
-    "removeHighlight": "Quitar",
-    "removeScreenshot": "Quitar captura de pantalla",
     "required": "(obligatorio)",
     "sent": "¡Gracias por tus comentarios!",
     "submit": "Enviar",
@@ -164,9 +165,12 @@
       "add_layer": "Nueva capa",
       "add_text": "Añadir texto",
       "clear_metadata": "Borrar metadatos",
+      "clone_stamp": "Tampón de clonar",
       "delete_layers": "Eliminar capas",
       "delete_pages": "Eliminar páginas",
       "detect": "Detección",
+      "distort": "Distorsionar",
+      "duplicate_layers": "Duplicar capas",
       "edit_frame": "Editar marco",
       "edit_metadata": "Editar metadatos",
       "erase": "Borrar",
@@ -178,6 +182,7 @@
       "move_page": "Mover página",
       "paint": "Pintar",
       "paste_style": "Pegar estilo",
+      "perspective": "Perspectiva",
       "recognize": "OCR",
       "replace_metadata": "Reemplazar metadatos",
       "resize": "Cambiar tamaño",
@@ -187,6 +192,7 @@
       "set_style": "Cambiar estilo de texto",
       "set_text": "Editar texto",
       "set_visibility": "Mostrar u ocultar",
+      "skew": "Sesgar",
       "translate": "Traducción",
       "update_layer": "Cambiar capa",
       "update_style": "Actualizar estilo",
@@ -195,9 +201,10 @@
     "title": "Historia"
   },
   "inference": {
-    "contextEmpty": "Contexto: vacío",
-    "contextSize": "Contexto: unos {{tokens}} de {{limit}} tokens",
-    "contextSizeNoLimit": "Contexto: unos {{tokens}} tokens, sin límite definido",
+    "contextEmpty": "No se ha traducido ninguna página desde que se abrió el proyecto",
+    "contextHint": "Cada página se traduce después de las páginas anteriores del proyecto, tantas como quepan en la entrada del modelo.",
+    "contextSize": "Última página: {{tokens}} de {{limit}} tokens",
+    "contextSizeNoLimit": "Última página: {{tokens}} tokens, sin límite definido",
     "entireProject": "Proyecto completo",
     "entireProjectDescription": "Procesa todas las páginas de este proyecto.",
     "model": "Modelo",
@@ -206,8 +213,6 @@
     "output": "Salida",
     "pipelineStages": "Etapas del flujo",
     "providerDefault": "Predeterminado del proveedor",
-    "resetTranslation": "Reiniciar el contexto de traducción",
-    "resetTranslationHint": "Traduce la siguiente página sin las páginas traducidas antes, como para otro libro.",
     "run": "Ejecutar",
     "runProcessing": "Ejecutar procesamiento",
     "scope": "Ámbito",
@@ -227,7 +232,8 @@
     "stageCount_other": "{{count}} etapas",
     "stages": "Etapas",
     "stop": "Detener",
-    "stopProcessing": "Detener procesamiento"
+    "stopProcessing": "Detener procesamiento",
+    "translationContext": "Contexto de traducción"
   },
   "inspector": {
     "alignBottom": "Alinear abajo",
@@ -243,6 +249,8 @@
     "borderWidth": "Ancho del contorno",
     "chooseBorderWidth": "Elegir ancho del contorno",
     "chooseFontSize": "Elegir tamaño de fuente",
+    "chooseLeading": "Elegir interlineado",
+    "chooseTracking": "Elegir tracking",
     "emphasis": "Marcas de énfasis",
     "emphasisMarks": {
       "circle": "Círculo",
@@ -268,6 +276,7 @@
     },
     "fontWeight": "Grosor de fuente",
     "horizontal": "Horizontal",
+    "leading": "Interlineado (%)",
     "opacity": "Opacidad",
     "orientation": "Orientación de los caracteres",
     "orientations": {
@@ -282,6 +291,7 @@
     "text": "Texto",
     "textColor": "Color del texto",
     "textDirection": "Dirección del texto",
+    "tracking": "Tracking (1/1000 em)",
     "translation": "Traducción",
     "type": "Tipografía",
     "vertical": "Vertical"
@@ -334,6 +344,7 @@
   },
   "menu": {
     "about": "Acerca de",
+    "actualSize": "100%",
     "checkForUpdates": "Buscar actualizaciones",
     "closeProject": "Cerrar proyecto",
     "delete": "Eliminar selección",
@@ -347,19 +358,25 @@
     "file": "Archivo",
     "fit": "Ajustar a la ventana",
     "github": "GitHub",
+    "grid": "Cuadrícula",
     "help": "Ayuda",
     "history": "Historia",
     "import": "Importar páginas",
     "importMetadata": "Importar metadatos…",
     "original": "Mostrar original",
+    "paste": "Pegar",
     "redo": "Rehacer",
+    "rulers": "Reglas",
     "saveDefaultStyles": "Guardar estilos como predeterminados",
     "selectAllLayers": "Seleccionar todas las capas",
     "settings": "Ajustes",
+    "snapToGrid": "Ajustar a la cuadrícula",
     "undo": "Deshacer",
     "unloadModels": "Liberar los modelos",
     "useDefaultStyles": "Usar estilos predeterminados",
-    "view": "Ver"
+    "view": "Ver",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar"
   },
   "metadata": {
     "apply": "Aplicar",
@@ -480,7 +497,7 @@
     "deleteSelectedDescription": "Esto elimina del proyecto las {{count}} páginas seleccionadas. Puedes deshacerlo desde el menú Edición.",
     "deleteSelectedTitle": "¿Eliminar {{count}} páginas seleccionadas?",
     "deleteTitle": "¿Eliminar página?",
-    "emptyDescription": "Importa archivos de imagen o una carpeta para añadir páginas.",
+    "emptyDescription": "Importa o arrastra archivos de imagen o una carpeta, o pega una imagen, para añadir páginas.",
     "emptyTitle": "Aún no hay páginas",
     "goToAction": "Ir",
     "goToHint": "Entre 1 y {{count}}",
@@ -568,6 +585,28 @@
       "title": "Apariencia"
     },
     "backToEditor": "Volver al editor",
+    "canvas": {
+      "background": "Fondo",
+      "backgroundDescription": "El color alrededor de la página. Elige uno que destaque los bordes de una página oscura o clara.",
+      "color": "Color",
+      "colors": {
+        "black": "Negro",
+        "custom": "Personalizado",
+        "darkGray": "Gris oscuro",
+        "default": "Tema",
+        "lightGray": "Gris claro",
+        "mediumGray": "Gris medio"
+      },
+      "customColor": "Color personalizado",
+      "description": "Donde ves y editas cada página.",
+      "grid": "Cuadrícula",
+      "gridDescription": "Muéstrala y ajusta a ella desde el menú Ver.",
+      "gridlineEvery": "Línea cada (px)",
+      "spacing": "Espaciado",
+      "spacingDescription": "Dónde caen sus líneas, desde la esquina superior izquierda de la página.",
+      "subdivisions": "Subdivisiones",
+      "title": "Lienzo"
+    },
     "export": {
       "description": "Elige la calidad con la que empiezan las exportaciones JPEG y WebP.",
       "jpegQuality": "Calidad JPEG",
@@ -588,17 +627,44 @@
       "signedIn": "Sesión iniciada como {{name}}",
       "title": "Galería"
     },
+    "keyboard": {
+      "biggerType": "Aumentar tamaño de fuente",
+      "description": "La tecla de cada comando y herramienta, las de Photoshop para empezar. Haz clic en una tecla y pulsa la que quieras usar en su lugar.",
+      "layers": "Capas y Guion",
+      "looserLeading": "Aumentar interlineado",
+      "looserTracking": "Aumentar tracking",
+      "move": "Mover",
+      "moveDescription": "{{key}} es ahora de {{holder}}, que se quedará sin tecla.",
+      "moveTitle": "¿Mover {{key}} a {{command}}?",
+      "noMatch": "Ningún comando coincide.",
+      "none": "Ninguna",
+      "press": "Pulsa una tecla…",
+      "resetAll": "Restablecer todo",
+      "search": "Buscar comandos",
+      "smallerType": "Reducir tamaño de fuente",
+      "text": "Texto",
+      "tighterLeading": "Reducir interlineado",
+      "tighterTracking": "Reducir tracking",
+      "title": "Teclado",
+      "tools": "Herramientas"
+    },
     "loading": "Cargando preferencias…",
     "pipeline": {
+      "advanced": "Avanzado",
       "description": "Elige los modelos y opciones usados para procesar cada página.",
       "model": "Modelo",
       "modelLabel": "Modelo de {{stage}}",
       "options": {
-        "bubbleThreshold": "Umbral de bocadillo",
+        "dilation": "Dilatación de la máscara",
+        "dilationDescription": "Amplía cada máscara más allá de sus glifos.",
+        "dilationPixels": "Píxeles",
+        "onomatopoeia": "Onomatopeyas",
+        "onomatopoeiaDescription": "Detecta los efectos de sonido y crea bloques de texto para ellos.",
         "onomatopoeiaThreshold": "Umbral de onomatopeyas",
-        "panelThreshold": "Umbral de viñeta",
         "prompt": "Indicación",
         "promptDescription": "Solo se aplica a los modelos generativos.",
+        "style": "Detección de estilo",
+        "styleDescription": "Usa el estilo del original.",
         "textThreshold": "Umbral de texto"
       },
       "stages": {
@@ -656,8 +722,10 @@
     },
     "tabs": {
       "appearance": "Apariencia",
+      "canvas": "Lienzo",
       "export": "Exportación",
       "gallery": "Galería",
+      "keyboard": "Teclado",
       "pipeline": "Canalización",
       "providers": "Proveedores",
       "typesetting": "Renderizador"
@@ -751,24 +819,34 @@
     "weight": "Grosor de {{name}}"
   },
   "tools": {
+    "aligned": "Alineado",
+    "antialias": "Suavizar",
     "block": "Bloque de texto",
     "brushSize": "Tamaño del pincel",
     "brushSizeInput": "Tamaño del pincel",
     "brushSizePixels": "Tamaño del pincel: {{size}} píxeles",
     "brushSizeShort": "{{size}} px",
+    "clone_stamp": "Tampón de clonar",
     "color_picker": "Selector de color",
+    "contiguous": "Contiguo",
     "decreaseBrushSize": "Reducir tamaño del pincel",
+    "decreaseTolerance": "Reducir tolerancia",
     "direct_select": "Selección directa",
     "draw": "Dibujar",
     "eraser": "Borrador",
     "format_painter": "Copiar formato",
     "increaseBrushSize": "Aumentar tamaño del pincel",
+    "increaseTolerance": "Aumentar tolerancia",
     "lasso": "Lazo",
+    "magic_wand": "Varita mágica",
     "marquee": "Marco rectangular",
     "pan": "Desplazar",
     "remove": "Eliminar",
+    "rotate": "Rotar vista",
     "select": "Seleccionar",
-    "text": "Texto"
+    "text": "Texto",
+    "tolerance": "Tolerancia",
+    "toleranceValue": "Tolerancia: {{tolerance}}"
   },
   "updater": {
     "available": {

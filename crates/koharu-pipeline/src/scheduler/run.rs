@@ -9,6 +9,7 @@ use std::{
     sync::Arc,
 };
 
+use koharu_runtime::{Awake, keep_awake};
 use koharu_scene::{Content, LayerId, PageId, Project, ProjectId, Session};
 use parking_lot::Mutex;
 use petgraph::{
@@ -33,6 +34,7 @@ pub(crate) struct Run {
     pub(super) cancel: CancellationToken,
     /// The pages given up on so far, which the run ends naming.
     pub(super) failures: Vec<PageFailure>,
+    _awake: Awake,
 }
 
 pub(super) struct Job {
@@ -200,6 +202,7 @@ impl Run {
             graph,
             cancel: CancellationToken::new(),
             failures: Vec::new(),
+            _awake: keep_awake(),
         }
     }
 

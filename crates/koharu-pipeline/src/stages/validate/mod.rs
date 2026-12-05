@@ -627,7 +627,11 @@ fn measure(
         let Some(resolved) = renderer.layout(project, id, translation)? else {
             continue;
         };
-        let transform = Affine::from(translation.transform);
+        // A text distorted or in perspective is the user's own lettering,
+        // whose sizes and boxes the fixes don't speak to; it isn't measured.
+        let Some(transform) = translation.transform.affine() else {
+            continue;
+        };
         let scale = transform.determinant().abs().sqrt() as f32;
         let size = resolved.runs.iter().map(|run| run.size).fold(0.0, f32::max) * scale;
         let quads: Vec<[Point; 4]> = resolved

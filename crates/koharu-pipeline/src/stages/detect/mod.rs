@@ -25,20 +25,28 @@ use crate::{PipelineConfig, Stage};
 #[derive(specta::Type)]
 pub struct DetectorConfig {
     pub model: Detector,
-    /// Each class's lowest confidence a detection keeps, from 0 to 1, or the
-    /// model's own.
+    /// Whether onomatopoeia get blocks, as text does.
+    pub onomatopoeia: bool,
+    /// Whether YuzuMarker.FontDetection reads each lettering's style, which
+    /// placement letters its translation in; antique without it.
+    pub style: bool,
+    /// How far a block's mask reaches past its glyphs, in pixels, or a few.
+    pub dilation: Option<u8>,
+    pub thresholds: Thresholds,
+}
+
+/// Each lettering class's lowest confidence a detection keeps, from 0 to 1,
+/// or the model's own. Balloons and panels keep the model's.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+#[derive(specta::Type)]
+pub struct Thresholds {
     #[serde(deserialize_with = "threshold")]
     #[specta(type = Option<f32>)]
     pub text: Option<f32>,
     #[serde(deserialize_with = "threshold")]
     #[specta(type = Option<f32>)]
     pub onomatopoeia: Option<f32>,
-    #[serde(deserialize_with = "threshold")]
-    #[specta(type = Option<f32>)]
-    pub bubble: Option<f32>,
-    #[serde(deserialize_with = "threshold")]
-    #[specta(type = Option<f32>)]
-    pub panel: Option<f32>,
 }
 
 fn threshold<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<f32>, D::Error> {
@@ -54,7 +62,8 @@ fn threshold<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<f32>, 
 /// What detection records of a layer in its `koharu` namespace: its score,
 /// and how likely each kernel is to be its face and its glyph stroke over
 /// its size, which placement picks its style by. A block found before
-/// kernels were read has neither.
+/// kernels were read has neither, and one found without the font model no
+/// kernels.
 #[derive(Default, Serialize, Deserialize)]
 pub(crate) struct Detection {
     pub(crate) score: f32,
@@ -83,15 +92,20 @@ pub(crate) async fn detect(task: &Task, config: &PipelineConfig) -> anyhow::Resu
     let key = key(Stage::Detect, config).expect("a detector is Koharu's");
     let config = config.detector;
     let options = Options {
-        text: config.text,
-        onomatopoeia: config.onomatopoeia,
-        bubble: config.bubble,
-        panel: config.panel,
+        text: config.thresholds.text,
+        // The model keeps scores above a threshold, and none is above 1.
+        onomatopoeia: match config.onomatopoeia {
+            true => config.thresholds.onomatopoeia,
+            false => Some(1.0),
+        },
+        ..Options::default()
     };
     let loading = key.clone();
     let (scan, detected) = task
         .inference(&[member], move |models| {
-            let (detector, _) = models.get(&loading, |device| model::load(config.model, device))?;
+            let (detector, _) = models.get(&loading, |device| {
+                model::load(config.model, config.style, device)
+            })?;
             let detected = detector.inference(&scan, &options)?;
             Ok((scan, detected))
         })
@@ -110,13 +124,18 @@ pub(crate) async fn detect(task: &Task, config: &PipelineConfig) -> anyhow::Resu
             .par_iter()
             .map(|lettering| lettering.typography(&pixels))
             .collect();
-        let masks = layers::masks(&layout, &typography);
-        let crops = layers::crops(&layout.lettering, &pixels);
+        let masks = layers::masks(&layout, &typography, config.dilation);
+        let crops = config
+            .style
+            .then(|| layers::crops(&layout.lettering, &pixels));
         (layout, typography, masks, crops)
     })
     .await?;
     let letterings = layout.lettering.len();
-    let kernels = kernels(task, member, key, config.model, crops, letterings).await?;
+    let kernels = match crops {
+        None => vec![None; letterings],
+        Some(crops) => kernels(task, member, key, config.model, crops, letterings).await?,
+    };
     member
         .apply(Stage::Detect, move |session| {
             let project = session.project();
@@ -137,7 +156,8 @@ async fn kernels(
     letterings: usize,
 ) -> anyhow::Result<Vec<Option<layers::Kernels>>> {
     task.inference(&[member], move |models| {
-        let (_, fonts) = models.get(&key, |device| model::load(detector, device))?;
+        let (_, fonts) = models.get(&key, |device| model::load(detector, true, device))?;
+        let fonts = fonts.as_ref().expect("reading fonts loads the font model");
         let (at, crops): (Vec<usize>, Vec<_>) = crops.into_iter().unzip();
         let _span = tracing::info_span!("fonts", crops = crops.len()).entered();
         let mut sums: Vec<Option<(layers::Kernels, f32)>> = vec![None; letterings];
@@ -282,7 +302,7 @@ mod tests {
             bubbles: Vec::new(),
             panels: Vec::new(),
         };
-        let masks = layers::masks(&layout, &[None, None]);
+        let masks = layers::masks(&layout, &[None, None], None);
         let ops = ops(
             &project,
             page,

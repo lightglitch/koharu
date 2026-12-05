@@ -16,15 +16,13 @@ pub enum Detector {
     KoharuLayoutHighres,
 }
 
-/// The lowest confidence each class keeps when `DetectorConfig` leaves it
-/// unset, as the detector loads it.
+/// The lowest confidence each lettering class keeps when `Thresholds` leaves
+/// it unset, as the detector loads it.
 // Fork addition, for Settings to show.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, specta::Type)]
 pub struct DetectorThresholds {
     pub text: f32,
     pub onomatopoeia: f32,
-    pub bubble: f32,
-    pub panel: f32,
 }
 
 impl Detector {
@@ -35,22 +33,25 @@ impl Detector {
                 Ok(DetectorThresholds {
                     text: found.text,
                     onomatopoeia: found.onomatopoeia,
-                    bubble: found.bubble,
-                    panel: found.panel,
                 })
             }
         }
     }
 }
 
-/// The detector, and the font model that reads the style of the lettering it
-/// finds.
+/// The detector, and with `style`, the font model that reads the style of
+/// the lettering it finds.
 pub(super) async fn load(
     model: Detector,
+    style: bool,
     device: &'static Device,
-) -> anyhow::Result<(KoharuLayoutHighres, YuzuMarkerFontDetection)> {
+) -> anyhow::Result<(KoharuLayoutHighres, Option<YuzuMarkerFontDetection>)> {
     let layout = match model {
         Detector::KoharuLayoutHighres => KoharuLayoutHighres::load(device).await?,
     };
-    Ok((layout, YuzuMarkerFontDetection::load(device).await?))
+    let fonts = match style {
+        true => Some(YuzuMarkerFontDetection::load(device).await?),
+        false => None,
+    };
+    Ok((layout, fonts))
 }

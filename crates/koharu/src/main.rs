@@ -3,7 +3,7 @@
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod mallinfo;
 
-use std::io::IsTerminal as _;
+use std::{io::IsTerminal as _, path::PathBuf};
 
 use ::sentry::integrations::tracing::{BreadcrumbLayer, ErrorLayer, LogLayer, SpanLayer};
 use clap::Parser as _;
@@ -14,6 +14,8 @@ use tracing_subscriber::{Layer as _, filter::LevelFilter, layer::SubscriberExt a
 #[derive(clap::Parser)]
 #[command(version, about)]
 struct Cli {
+    /// Project files to open, and images, comic archives, and PDFs to import.
+    files: Vec<PathBuf>,
     // Fork addition: translating a book without the window.
     #[command(flatten)]
     convert: koharu_desktop::convert::Args,
@@ -84,5 +86,5 @@ fn main() {
         };
         std::process::exit(code);
     }
-    koharu_desktop::run(context).expect("failed to run the desktop application");
+    koharu_desktop::run(context, cli.files).expect("failed to run the desktop application");
 }

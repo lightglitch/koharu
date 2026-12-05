@@ -10,6 +10,7 @@
     "copyError": "エラーをコピー",
     "dismiss": "閉じる",
     "downloadFailed": "ダウンロードに失敗しました。",
+    "downloaded": "{{completed}} / {{total}}",
     "downloadingFiles": "{{count}}件のファイルをダウンロード中",
     "downloadingFiles_one": "{{count}}件のファイルをダウンロード中",
     "downloadingFiles_other": "{{count}}件のファイルをダウンロード中",
@@ -19,7 +20,9 @@
     "modelDownload": "モデルのダウンロード",
     "processing": "処理中",
     "stop": "停止",
-    "title": "アクティビティ"
+    "timeLeft": "残り約 {{time}}",
+    "title": "アクティビティ",
+    "waitingForConnection": "接続を待っています…"
   },
   "agent": {
     "cancel": "キャンセル",
@@ -49,6 +52,8 @@
   "canvas": {
     "empty": "ページを選択して開始します。",
     "notice": {
+      "clone_needs_layer": "コピーを描くテキストブロック、クリーンアップ、またはラスターレイヤーを選択してください。",
+      "clone_needs_source": "{{alt}}+クリックでコピー元のきれいな場所を指定してください。",
       "eraser_needs_raster": "消去するにはラスターレイヤーを選択してください。"
     }
   },
@@ -64,6 +69,8 @@
     "back": "戻る",
     "cancel": "キャンセル",
     "clearSearch": "検索をクリア",
+    "copied": "コピーしました",
+    "copy": "コピー",
     "loading": "読み込み中…"
   },
   "errors": {
@@ -80,23 +87,17 @@
     "title": "{{format}}で書き出す"
   },
   "feedback": {
-    "addScreenshot": "スクリーンショットを追加",
     "cancel": "キャンセル",
-    "confirm": "確定",
     "email": "メールアドレス",
     "emailPlaceholder": "your.email@example.org",
     "emptyMessage": "何が起きたかを入力してください。",
     "failed": "フィードバックを送信できませんでした。もう一度お試しください。",
     "forbidden": "このビルドからはフィードバックを送信できません。",
-    "hide": "隠す",
-    "highlight": "強調",
     "message": "内容",
     "messagePlaceholder": "何が起きましたか？どうなることを期待していましたか？",
     "name": "名前",
     "namePlaceholder": "お名前",
     "noClient": "現在フィードバックは利用できません。",
-    "removeHighlight": "削除",
-    "removeScreenshot": "スクリーンショットを削除",
     "required": "（必須）",
     "sent": "フィードバックをありがとうございます！",
     "submit": "送信",
@@ -164,9 +165,12 @@
       "add_layer": "新規レイヤー",
       "add_text": "テキストを追加",
       "clear_metadata": "メタデータを消去",
+      "clone_stamp": "コピースタンプ",
       "delete_layers": "レイヤーを削除",
       "delete_pages": "ページを削除",
       "detect": "検出",
+      "distort": "自由な形に",
+      "duplicate_layers": "レイヤーを複製",
       "edit_frame": "フレームを編集",
       "edit_metadata": "メタデータを編集",
       "erase": "消去",
@@ -178,6 +182,7 @@
       "move_page": "ページを移動",
       "paint": "ペイント",
       "paste_style": "スタイルを貼り付け",
+      "perspective": "遠近法",
       "recognize": "OCR",
       "replace_metadata": "メタデータを置き換える",
       "resize": "サイズ変更",
@@ -187,6 +192,7 @@
       "set_style": "書式を変更",
       "set_text": "テキストを編集",
       "set_visibility": "表示/非表示",
+      "skew": "ゆがみ",
       "translate": "翻訳",
       "update_layer": "レイヤーを変更",
       "update_style": "書体を更新",
@@ -195,9 +201,10 @@
     "title": "ヒストリー"
   },
   "inference": {
-    "contextEmpty": "コンテキスト: 空",
-    "contextSize": "コンテキスト: 約 {{tokens}} / {{limit}} トークン",
-    "contextSizeNoLimit": "コンテキスト: 約 {{tokens}} トークン（上限未設定）",
+    "contextEmpty": "プロジェクトを開いてからまだページを翻訳していません",
+    "contextHint": "各ページは、モデルの入力に収まる範囲で、プロジェクトのそれまでのページに続けて翻訳されます。",
+    "contextSize": "直前のページ: {{tokens}} / {{limit}} トークン",
+    "contextSizeNoLimit": "直前のページ: {{tokens}} トークン、上限未設定",
     "entireProject": "プロジェクト全体",
     "entireProjectDescription": "このプロジェクトの全ページを処理します。",
     "model": "モデル",
@@ -206,8 +213,6 @@
     "output": "出力",
     "pipelineStages": "パイプラインの工程",
     "providerDefault": "プロバイダーの既定値",
-    "resetTranslation": "翻訳コンテキストをリセット",
-    "resetTranslationHint": "別の本のように、これまでに翻訳したページを含めずに次のページを翻訳します。",
     "run": "実行",
     "runProcessing": "処理を実行",
     "scope": "範囲",
@@ -227,7 +232,8 @@
     "stageCount_other": "{{count}}工程",
     "stages": "工程",
     "stop": "停止",
-    "stopProcessing": "処理を停止"
+    "stopProcessing": "処理を停止",
+    "translationContext": "翻訳コンテキスト"
   },
   "inspector": {
     "alignBottom": "下揃え",
@@ -243,6 +249,8 @@
     "borderWidth": "縁取り幅",
     "chooseBorderWidth": "縁取り幅を選択",
     "chooseFontSize": "フォントサイズを選択",
+    "chooseLeading": "行送りを選択",
+    "chooseTracking": "トラッキングを選択",
     "emphasis": "傍点",
     "emphasisMarks": {
       "circle": "黒丸",
@@ -268,6 +276,7 @@
     },
     "fontWeight": "フォントの太さ",
     "horizontal": "横書き",
+    "leading": "行送り (%)",
     "opacity": "不透明度",
     "orientation": "文字の向き",
     "orientations": {
@@ -282,6 +291,7 @@
     "text": "テキスト",
     "textColor": "文字色",
     "textDirection": "文字方向",
+    "tracking": "トラッキング (1/1000 em)",
     "translation": "翻訳",
     "type": "タイポグラフィ",
     "vertical": "縦書き"
@@ -334,6 +344,7 @@
   },
   "menu": {
     "about": "Koharuについて",
+    "actualSize": "100%",
     "checkForUpdates": "アップデートを確認",
     "closeProject": "プロジェクトを閉じる",
     "delete": "選択項目を削除",
@@ -347,19 +358,25 @@
     "file": "ファイル",
     "fit": "ウィンドウに合わせる",
     "github": "GitHub",
+    "grid": "グリッド",
     "help": "ヘルプ",
     "history": "ヒストリー",
     "import": "ページを読み込む",
     "importMetadata": "メタデータを読み込む…",
     "original": "元の画像を表示",
+    "paste": "貼り付け",
     "redo": "やり直す",
+    "rulers": "定規",
     "saveDefaultStyles": "書体を既定として保存",
     "selectAllLayers": "すべてのレイヤーを選択",
     "settings": "設定",
+    "snapToGrid": "グリッドにスナップ",
     "undo": "元に戻す",
     "unloadModels": "モデルをアンロード",
     "useDefaultStyles": "既定の書体を使用",
-    "view": "表示"
+    "view": "表示",
+    "zoomIn": "ズームイン",
+    "zoomOut": "ズームアウト"
   },
   "metadata": {
     "apply": "適用",
@@ -480,7 +497,7 @@
     "deleteSelectedDescription": "選択中の{{count}}ページをプロジェクトから削除します。編集メニューから元に戻せます。",
     "deleteSelectedTitle": "選択中の{{count}}ページを削除しますか？",
     "deleteTitle": "ページを削除しますか？",
-    "emptyDescription": "画像ファイルまたはフォルダーを読み込んでページを追加します。",
+    "emptyDescription": "画像ファイルやフォルダーを読み込むかドロップするか、画像を貼り付けてページを追加します。",
     "emptyTitle": "ページがまだありません",
     "goToAction": "移動",
     "goToHint": "1〜{{count}}",
@@ -568,6 +585,28 @@
       "title": "外観"
     },
     "backToEditor": "エディターに戻る",
+    "canvas": {
+      "background": "背景",
+      "backgroundDescription": "ページの周りの色です。暗いページや明るいページの端が見分けられる色を選びます。",
+      "color": "色",
+      "colors": {
+        "black": "ブラック",
+        "custom": "カスタム",
+        "darkGray": "ダークグレー",
+        "default": "テーマ",
+        "lightGray": "ライトグレー",
+        "mediumGray": "ミディアムグレー"
+      },
+      "customColor": "カスタムカラー",
+      "description": "各ページを表示して編集する場所です。",
+      "grid": "グリッド",
+      "gridDescription": "表示とスナップは表示メニューで切り替えます。",
+      "gridlineEvery": "グリッド線の間隔（px）",
+      "spacing": "間隔",
+      "spacingDescription": "ページの左上からの線の位置です。",
+      "subdivisions": "分割数",
+      "title": "キャンバス"
+    },
     "export": {
       "description": "JPEG と WebP の書き出しの初期画質を選びます。",
       "jpegQuality": "JPEG品質",
@@ -588,17 +627,44 @@
       "signedIn": "{{name}} でログイン中",
       "title": "ギャラリー"
     },
+    "keyboard": {
+      "biggerType": "フォントサイズを大きく",
+      "description": "各コマンドとツールのキーです。初めは Photoshop と同じです。キーをクリックし、代わりに使うキーを押してください。",
+      "layers": "レイヤーとストーリー",
+      "looserLeading": "行送りを広く",
+      "looserTracking": "トラッキングを広く",
+      "move": "移す",
+      "moveDescription": "{{key}} は現在「{{holder}}」のキーです。移すと、そちらのキーはなくなります。",
+      "moveTitle": "{{key}} を「{{command}}」に移しますか？",
+      "noMatch": "一致するコマンドはありません。",
+      "none": "なし",
+      "press": "キーを押してください…",
+      "resetAll": "すべてリセット",
+      "search": "コマンドを検索",
+      "smallerType": "フォントサイズを小さく",
+      "text": "テキスト",
+      "tighterLeading": "行送りを狭く",
+      "tighterTracking": "トラッキングを狭く",
+      "title": "キーボード",
+      "tools": "ツール"
+    },
     "loading": "設定を読み込み中…",
     "pipeline": {
+      "advanced": "詳細設定",
       "description": "各ページの処理に使用するモデルとオプションを選択します。",
       "model": "モデル",
       "modelLabel": "{{stage}}モデル",
       "options": {
-        "bubbleThreshold": "吹き出ししきい値",
+        "dilation": "マスクの膨張",
+        "dilationDescription": "マスクを文字の外へ広げます。",
+        "dilationPixels": "ピクセル",
+        "onomatopoeia": "擬音",
+        "onomatopoeiaDescription": "擬音を検出し、テキストブロックを作ります。",
         "onomatopoeiaThreshold": "擬音しきい値",
-        "panelThreshold": "コマしきい値",
         "prompt": "プロンプト",
         "promptDescription": "生成モデルにのみ適用されます。",
+        "style": "書体判定",
+        "styleDescription": "原文の書体に合わせます。",
         "textThreshold": "テキストしきい値"
       },
       "stages": {
@@ -656,8 +722,10 @@
     },
     "tabs": {
       "appearance": "外観",
+      "canvas": "キャンバス",
       "export": "書き出し",
       "gallery": "ギャラリー",
+      "keyboard": "キーボード",
       "pipeline": "パイプライン",
       "providers": "プロバイダー",
       "typesetting": "レンダラー"
@@ -751,24 +819,34 @@
     "weight": "{{name}}の太さ"
   },
   "tools": {
+    "aligned": "調整あり",
+    "antialias": "アンチエイリアス",
     "block": "テキストブロック",
     "brushSize": "ブラシサイズ",
     "brushSizeInput": "ブラシサイズ",
     "brushSizePixels": "ブラシサイズ: {{size}}ピクセル",
     "brushSizeShort": "{{size}} px",
+    "clone_stamp": "コピースタンプ",
     "color_picker": "カラーピッカー",
+    "contiguous": "隣接",
     "decreaseBrushSize": "ブラシサイズを縮小",
+    "decreaseTolerance": "許容値を下げる",
     "direct_select": "パス選択",
     "draw": "描画",
     "eraser": "消しゴム",
     "format_painter": "書式のコピー/貼り付け",
     "increaseBrushSize": "ブラシサイズを拡大",
+    "increaseTolerance": "許容値を上げる",
     "lasso": "なげなわ",
+    "magic_wand": "自動選択",
     "marquee": "長方形選択",
     "pan": "移動",
     "remove": "削除",
+    "rotate": "回転ビュー",
     "select": "選択",
-    "text": "テキスト"
+    "text": "テキスト",
+    "tolerance": "許容値",
+    "toleranceValue": "許容値: {{tolerance}}"
   },
   "updater": {
     "available": {

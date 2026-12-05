@@ -2,8 +2,8 @@
 //! of a manga page as typed kinds. The README is the design.
 
 mod change;
-mod comic;
 mod color;
+mod comic;
 mod edit;
 mod error;
 mod ids;
