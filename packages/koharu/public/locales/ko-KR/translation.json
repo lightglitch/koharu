@@ -185,6 +185,7 @@
       "perspective": "원근",
       "recognize": "OCR",
       "replace_metadata": "메타데이터 바꾸기",
+      "reset_project": "처음부터 다시",
       "resize": "크기 조정",
       "rotate": "회전",
       "set_locked": "잠금/잠금 해제",
@@ -514,6 +515,10 @@
     "processPage": "{{page}} 처리",
     "processProject": "프로젝트 처리",
     "processSelection": "선택한 {{count}}페이지 처리",
+    "resetProject": "처음부터 다시",
+    "resetProjectAction": "다시 시작",
+    "resetProjectDescription": "{{count}}개 페이지 전체와 책의 메타데이터를 삭제합니다. 편집 메뉴에서 실행 취소할 수 있습니다.",
+    "resetProjectTitle": "프로젝트를 처음부터 다시 시작할까요?",
     "run": {
       "detect": "감지",
       "inpaint": "인페인팅",

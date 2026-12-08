@@ -185,6 +185,7 @@
       "perspective": "遠近法",
       "recognize": "OCR",
       "replace_metadata": "メタデータを置き換える",
+      "reset_project": "最初からやり直す",
       "resize": "サイズ変更",
       "rotate": "回転",
       "set_locked": "ロック/ロック解除",
@@ -514,6 +515,10 @@
     "processPage": "{{page}}を処理",
     "processProject": "プロジェクトを処理",
     "processSelection": "選択中の{{count}}ページを処理",
+    "resetProject": "最初からやり直す",
+    "resetProjectAction": "やり直す",
+    "resetProjectDescription": "{{count}} ページすべてと本のメタデータを削除します。編集メニューから元に戻せます。",
+    "resetProjectTitle": "プロジェクトを最初からやり直しますか？",
     "run": {
       "detect": "検出",
       "inpaint": "インペイント",

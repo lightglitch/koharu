@@ -185,6 +185,7 @@
       "perspective": "透視",
       "recognize": "OCR",
       "replace_metadata": "取代中繼資料",
+      "reset_project": "重新開始",
       "resize": "調整大小",
       "rotate": "旋轉",
       "set_locked": "鎖定或解鎖",
@@ -514,6 +515,10 @@
     "processPage": "處理 {{page}}",
     "processProject": "處理專案",
     "processSelection": "處理選取的 {{count}} 頁",
+    "resetProject": "重新開始",
+    "resetProjectAction": "重新開始",
+    "resetProjectDescription": "這會刪除全部 {{count}} 頁和書籍中繼資料。可以從編輯選單復原。",
+    "resetProjectTitle": "要重新開始這個專案嗎？",
     "run": {
       "detect": "偵測",
       "inpaint": "修補",

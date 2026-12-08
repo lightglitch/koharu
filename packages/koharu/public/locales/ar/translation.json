@@ -185,6 +185,7 @@
       "perspective": "منظور",
       "recognize": "OCR",
       "replace_metadata": "استبدال البيانات الوصفية",
+      "reset_project": "البدء من جديد",
       "resize": "تغيير الحجم",
       "rotate": "تدوير",
       "set_locked": "قفل أو إلغاء القفل",
@@ -514,6 +515,10 @@
     "processPage": "معالجة {{page}}",
     "processProject": "معالجة المشروع",
     "processSelection": "معالجة الصفحات المحددة: {{count}}",
+    "resetProject": "البدء من جديد",
+    "resetProjectAction": "البدء من جديد",
+    "resetProjectDescription": "يؤدي هذا إلى إزالة كل الصفحات ({{count}}) وبيانات الكتاب الوصفية. يمكنك التراجع عن ذلك من قائمة تحرير.",
+    "resetProjectTitle": "هل تريد بدء المشروع من جديد؟",
     "run": {
       "detect": "كشف",
       "inpaint": "ترميم",

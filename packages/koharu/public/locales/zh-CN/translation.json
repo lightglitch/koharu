@@ -185,6 +185,7 @@
       "perspective": "透视",
       "recognize": "OCR",
       "replace_metadata": "替换元数据",
+      "reset_project": "重新开始",
       "resize": "调整大小",
       "rotate": "旋转",
       "set_locked": "锁定或解锁",
@@ -514,6 +515,10 @@
     "processPage": "处理 {{page}}",
     "processProject": "处理项目",
     "processSelection": "处理选中的 {{count}} 页",
+    "resetProject": "重新开始",
+    "resetProjectAction": "重新开始",
+    "resetProjectDescription": "这会删除全部 {{count}} 页和书籍元数据。可以从编辑菜单撤销。",
+    "resetProjectTitle": "要重新开始这个项目吗？",
     "run": {
       "detect": "检测",
       "inpaint": "修补",

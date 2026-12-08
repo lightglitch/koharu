@@ -185,6 +185,7 @@
       "perspective": "Perspective",
       "recognize": "OCR",
       "replace_metadata": "Remplacer les métadonnées",
+      "reset_project": "Recommencer",
       "resize": "Redimensionner",
       "rotate": "Faire pivoter",
       "set_locked": "Verrouiller ou déverrouiller",
@@ -514,6 +515,10 @@
     "processPage": "Traiter {{page}}",
     "processProject": "Traiter le projet",
     "processSelection": "Traiter les {{count}} pages sélectionnées",
+    "resetProject": "Recommencer",
+    "resetProjectAction": "Recommencer",
+    "resetProjectDescription": "Cela supprime les {{count}} pages et les métadonnées du livre. Vous pouvez l’annuler depuis le menu Édition.",
+    "resetProjectTitle": "Recommencer le projet ?",
     "run": {
       "detect": "Détecter",
       "inpaint": "Retoucher",

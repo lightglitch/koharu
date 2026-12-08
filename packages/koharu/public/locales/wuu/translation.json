@@ -185,6 +185,7 @@
       "perspective": "透视",
       "recognize": "OCR",
       "replace_metadata": "替换元数据",
+      "reset_project": "从头来过",
       "resize": "改大小",
       "rotate": "旋转",
       "set_locked": "锁牢或者解锁",
@@ -514,6 +515,10 @@
     "processPage": "处理 {{page}}",
     "processProject": "处理项目",
     "processSelection": "处理拣中个 {{count}} 页",
+    "resetProject": "从头来过",
+    "resetProjectAction": "从头来过",
+    "resetProjectDescription": "迭个会删脱全部 {{count}} 页搭书个元数据。好从编辑菜单撤销。",
+    "resetProjectTitle": "项目从头来过？",
     "run": {
       "detect": "检测",
       "inpaint": "修补",

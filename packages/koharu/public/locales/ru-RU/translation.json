@@ -185,6 +185,7 @@
       "perspective": "Перспектива",
       "recognize": "OCR",
       "replace_metadata": "Замена метаданных",
+      "reset_project": "Начать заново",
       "resize": "Изменение размера",
       "rotate": "Поворот",
       "set_locked": "Блокировка",
@@ -514,6 +515,10 @@
     "processPage": "Обработать {{page}}",
     "processProject": "Обработать проект",
     "processSelection": "Обработать выбранные страницы: {{count}}",
+    "resetProject": "Начать заново",
+    "resetProjectAction": "Начать заново",
+    "resetProjectDescription": "Будут удалены все страницы ({{count}}) и метаданные книги. Это можно отменить в меню «Правка».",
+    "resetProjectTitle": "Начать проект заново?",
     "run": {
       "detect": "Обнаружить",
       "inpaint": "Восстановить",

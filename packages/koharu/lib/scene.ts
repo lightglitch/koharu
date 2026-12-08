@@ -240,6 +240,15 @@ export function deletePages(pages: PageId[]): Promise<Change> {
   )
 }
 
+/** Deletes `pages` and the book's metadata in one step, so the project starts over. A fork
+ * addition. */
+export function resetProject(pages: PageId[]): Promise<Change> {
+  return edit('reset_project', [
+    ...pages.map((page): Op => ({ op: 'remove_page', page })),
+    { op: 'update_meta', patch: { comic: null } },
+  ])
+}
+
 /** Moves a page to `index`, counted after it's taken out. */
 export function movePage(page: PageId, index: number): Promise<Change> {
   return edit('move_page', [{ op: 'move_page', page, index }])

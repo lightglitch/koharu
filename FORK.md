@@ -70,6 +70,12 @@ and `lib/pages.ts`, plus small hooks in `PageRail.tsx`, `CanvasWorkspace.tsx` an
 - **Header delete button.** Deletes every page, or the multi-page selection,
   after a confirmation that shows the count. A row's Delete on a page inside a
   multi-page selection deletes the whole selection.
+- **Start over.** A button at the end of the left pane's tabs
+  (`components/editor/ResetProjectButton.tsx`, `resetProject` in
+  `lib/scene.ts`) deletes every page and the book's metadata, after a
+  confirmation that shows the page count, in one edit, `reset_project`, so
+  one Undo brings both back. It is disabled while a run is active, and with
+  no pages or metadata.
 - **Keyboard page navigation.** PageUp and PageDown go to the previous and next
   page, Home and End to the first and last, and Ctrl/Cmd+G opens Go to page.
   - The keys do nothing while a text field, button, list, slider, menu or dialog

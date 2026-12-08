@@ -185,6 +185,7 @@
       "perspective": "Phối cảnh",
       "recognize": "Nhận dạng chữ (OCR)",
       "replace_metadata": "Thay siêu dữ liệu",
+      "reset_project": "Bắt đầu lại",
       "resize": "Đổi kích thước",
       "rotate": "Xoay",
       "set_locked": "Khóa hoặc mở khóa",
@@ -514,6 +515,10 @@
     "processPage": "Xử lý {{page}}",
     "processProject": "Xử lý dự án",
     "processSelection": "Xử lý {{count}} trang đã chọn",
+    "resetProject": "Bắt đầu lại",
+    "resetProjectAction": "Bắt đầu lại",
+    "resetProjectDescription": "Thao tác này xóa toàn bộ {{count}} trang và siêu dữ liệu của sách. Bạn có thể hoàn tác trong menu Chỉnh sửa.",
+    "resetProjectTitle": "Bắt đầu lại dự án?",
     "run": {
       "detect": "Phát hiện vùng chữ",
       "inpaint": "Phục hồi nền",

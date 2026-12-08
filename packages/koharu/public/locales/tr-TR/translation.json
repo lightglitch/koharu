@@ -185,6 +185,7 @@
       "perspective": "Perspektif",
       "recognize": "OCR",
       "replace_metadata": "Üst verileri değiştir",
+      "reset_project": "Baştan başla",
       "resize": "Yeniden boyutlandır",
       "rotate": "Döndür",
       "set_locked": "Kilitle veya kilidi aç",
@@ -514,6 +515,10 @@
     "processPage": "{{page}} sayfasını işle",
     "processProject": "Projeyi işle",
     "processSelection": "Seçili {{count}} sayfayı işle",
+    "resetProject": "Baştan başla",
+    "resetProjectAction": "Baştan başla",
+    "resetProjectDescription": "Bu, {{count}} sayfanın tümünü ve kitabın üst verilerini kaldırır. Düzen menüsünden geri alabilirsiniz.",
+    "resetProjectTitle": "Proje baştan başlatılsın mı?",
     "run": {
       "detect": "Algıla",
       "inpaint": "Doldur",

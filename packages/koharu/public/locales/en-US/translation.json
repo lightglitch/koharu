@@ -185,6 +185,7 @@
       "perspective": "Perspective",
       "recognize": "OCR",
       "replace_metadata": "Replace metadata",
+      "reset_project": "Start over",
       "resize": "Resize",
       "rotate": "Rotate",
       "set_locked": "Lock or unlock",
@@ -514,6 +515,10 @@
     "processPage": "Process {{page}}",
     "processProject": "Process project",
     "processSelection": "Process {{count}} selected pages",
+    "resetProject": "Start over",
+    "resetProjectAction": "Start over",
+    "resetProjectDescription": "This removes all {{count}} pages and the book's metadata. You can undo it from the Edit menu.",
+    "resetProjectTitle": "Start the project over?",
     "run": {
       "detect": "Detect",
       "inpaint": "Inpaint",

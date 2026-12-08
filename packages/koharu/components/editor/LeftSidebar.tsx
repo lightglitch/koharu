@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 
 import { FoundMetadataDialog, MetadataPanel } from '@/components/editor/MetadataPanel'
 import { PageRail } from '@/components/editor/PageRail'
+import { ResetProjectButton } from '@/components/editor/ResetProjectButton'
 import { useMetadataDraft } from '@/lib/metadata'
 import { useProject } from '@/lib/queries'
 import { useKoharuStore, type LeftPanel } from '@/lib/store'
@@ -32,22 +33,25 @@ export function LeftSidebar() {
         onValueChange={(next) => showLeftPanel(next as LeftPanel)}
         className='min-h-0 flex-1 gap-0'
       >
-        <TabsList
-          variant='line'
-          className='h-10 w-full shrink-0 justify-start overflow-hidden rounded-none border-b border-border/80 px-1'
-        >
-          <TabsTrigger value='pages' className={tab}>
-            <Files />
-            {t('navigator.pages')}
-            <span className='rounded-full bg-primary/[0.07] px-1.5 py-0.5 text-[9px] font-normal text-muted-foreground tabular-nums'>
-              {count}
-            </span>
-          </TabsTrigger>
-          <TabsTrigger value='metadata' className={tab}>
-            <Tags />
-            {t('metadata.title')}
-          </TabsTrigger>
-        </TabsList>
+        <div className='flex h-10 shrink-0 items-center border-b border-border/80 pr-1.5'>
+          <TabsList
+            variant='line'
+            className='h-full min-w-0 flex-1 justify-start overflow-hidden rounded-none px-1'
+          >
+            <TabsTrigger value='pages' className={tab}>
+              <Files />
+              {t('navigator.pages')}
+              <span className='rounded-full bg-primary/[0.07] px-1.5 py-0.5 text-[9px] font-normal text-muted-foreground tabular-nums'>
+                {count}
+              </span>
+            </TabsTrigger>
+            <TabsTrigger value='metadata' className={tab}>
+              <Tags />
+              {t('metadata.title')}
+            </TabsTrigger>
+          </TabsList>
+          <ResetProjectButton />
+        </div>
         {/* Kept mounted, so the rail keeps its scroll and thumbnails across a look at Metadata. */}
         <TabsContent value='pages' keepMounted className='flex min-h-0 flex-col'>
           <PageRail />
