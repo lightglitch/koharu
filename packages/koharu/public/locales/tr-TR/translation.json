@@ -832,6 +832,8 @@
     "decreaseBrushSize": "Fırça boyutunu azalt",
     "decreaseTolerance": "Toleransı azalt",
     "direct_select": "Doğrudan Seçim",
+    "dockLeft": "Araç çubuğunu sola taşı",
+    "dockTop": "Araç çubuğunu üste taşı",
     "draw": "Çizim",
     "eraser": "Silgi",
     "format_painter": "Biçim Boyacısı",

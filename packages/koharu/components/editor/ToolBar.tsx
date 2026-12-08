@@ -10,6 +10,8 @@ import {
   PaintRoller,
   Minus,
   MousePointer2,
+  PanelLeft,
+  PanelTop,
   Pipette,
   Plus,
   RotateCw,
@@ -25,7 +27,13 @@ import { useTranslation } from 'react-i18next'
 import { ColorWell } from '@/components/controls/ColorWell'
 import { send, usePage } from '@/lib/queries'
 import { useKeyboard, useShortcut } from '@/lib/shortcuts'
-import { maxBrushDiameter, MIN_BRUSH_DIAMETER, useKoharuStore, type CanvasTool } from '@/lib/store'
+import {
+  maxBrushDiameter,
+  MIN_BRUSH_DIAMETER,
+  useKoharuStore,
+  type CanvasTool,
+  type ToolbarDock,
+} from '@/lib/store'
 import { commands } from '@koharu/ipc/protocol'
 import { Button } from '@koharu/ui/components/button'
 import { Checkbox } from '@koharu/ui/components/checkbox'
@@ -92,6 +100,11 @@ const tools = [
   ['rotate', RotateCw],
 ] as const satisfies ReadonlyArray<readonly [CanvasTool, typeof MousePointer2]>
 
+/** The side popovers and tooltips open toward: away from the bar, into the canvas. */
+function away(dock: ToolbarDock) {
+  return dock === 'top' ? 'bottom' : 'right'
+}
+
 export function ToolBar() {
   const { t } = useTranslation()
   const page = usePage().data
@@ -99,19 +112,33 @@ export function ToolBar() {
   const brush = useKoharuStore((state) => state.brush)
   const setTool = useKoharuStore((state) => state.setTool)
   const setBrush = useKoharuStore((state) => state.setBrush)
+  // Fork addition: the bar floats down the canvas's left, or lies along its top, outside the
+  // canvas, which a wide page fills from side to side.
+  const dock = useKoharuStore((state) => state.toolbarDock)
+  const setDock = useKoharuStore((state) => state.setToolbarDock)
   const keyboard = useKeyboard()
   // Clear of the canvas's rulers, 16 pixels along its top and left, while they show.
   const rulers = useKoharuStore((state) => state.rulers)
+  const top = dock === 'top'
+  const side = away(dock)
+  const DockIcon = top ? PanelLeft : PanelTop
+  const dockLabel = top ? t('tools.dockLeft') : t('tools.dockTop')
 
   return (
     <aside
-      className={`absolute z-20 flex w-11 flex-col rounded-2xl border border-border bg-[var(--surface-floating)] p-1 shadow-[var(--shadow-toolrail)] ${rulers ? 'top-7 left-7' : 'top-3 left-3'}`}
+      className={
+        top
+          ? 'flex h-11 shrink-0 items-center gap-1 overflow-x-auto border-b border-border/80 bg-[var(--surface-toolbar)] px-2'
+          : `absolute z-20 flex w-11 flex-col rounded-2xl border border-border bg-[var(--surface-floating)] p-1 shadow-[var(--shadow-toolrail)] ${rulers ? 'top-7 left-7' : 'top-3 left-3'}`
+      }
     >
-      <div className='flex flex-col items-center py-0.5'>
+      <div className={top ? 'flex items-center px-0.5' : 'flex flex-col items-center py-0.5'}>
         {tools.map(([tool, Icon]) => (
           <div key={tool} className='contents'>
             {/* The view's tools apart from the page's. */}
-            {tool === 'pan' && <span className='my-1 h-px w-5 bg-border' />}
+            {tool === 'pan' && (
+              <span className={top ? 'mx-1 h-5 w-px bg-border' : 'my-1 h-px w-5 bg-border'} />
+            )}
             <Tooltip>
               <TooltipTrigger
                 render={
@@ -131,7 +158,7 @@ export function ToolBar() {
               >
                 <Icon className='size-4' />
               </TooltipTrigger>
-              <TooltipContent side='right'>
+              <TooltipContent side={side}>
                 {t(`tools.${tool}`)}
                 <span className='ml-2 opacity-60'>{keyboard.label(tool)}</span>
               </TooltipContent>
@@ -141,22 +168,59 @@ export function ToolBar() {
       </div>
 
       {/* The active tool's options, as Photoshop's options bar has them. */}
-      <div className='flex flex-col items-center gap-1 border-t border-border/80 py-1.5'>
+      <div
+        className={
+          top
+            ? 'flex items-center gap-1 border-l border-border/80 px-1.5'
+            : 'flex flex-col items-center gap-1 border-t border-border/80 py-1.5'
+        }
+      >
         {active === 'magic_wand' ? (
-          <WandOptions />
+          <WandOptions side={side} />
         ) : (
           <>
             {/* The clone stamp copies its colours from the page. */}
             {active !== 'clone_stamp' && (
-              <ColorWell value={brush.color} onChange={(color) => setBrush({ ...brush, color })} />
+              <ColorWell
+                value={brush.color}
+                side={side}
+                onChange={(color) => setBrush({ ...brush, color })}
+              />
             )}
             <BrushSize
               value={brush.diameter}
+              side={side}
               onChange={(diameter) => setBrush({ ...brush, diameter })}
             />
-            {active === 'clone_stamp' && <Aligned />}
+            {active === 'clone_stamp' && <Aligned side={side} />}
           </>
         )}
+      </div>
+
+      <div
+        className={
+          top
+            ? 'ml-auto flex items-center border-l border-border/80 pl-1.5'
+            : 'flex flex-col items-center border-t border-border/80 pt-1'
+        }
+      >
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type='button'
+                variant='ghost'
+                size='icon'
+                aria-label={dockLabel}
+                className='text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground'
+                onClick={() => setDock(top ? 'left' : 'top')}
+              />
+            }
+          >
+            <DockIcon className='size-4' />
+          </TooltipTrigger>
+          <TooltipContent side={side}>{dockLabel}</TooltipContent>
+        </Tooltip>
       </div>
     </aside>
   )
@@ -172,7 +236,15 @@ const brushSteps = [
   [300, 50],
 ] as const
 
-function BrushSize({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+function BrushSize({
+  value,
+  side,
+  onChange,
+}: {
+  value: number
+  side: 'bottom' | 'right'
+  onChange: (value: number) => void
+}) {
   const { t } = useTranslation()
   const roundedValue = Math.round(value)
   const page = usePage().data
@@ -213,11 +285,11 @@ function BrushSize({ value, onChange }: { value: number; onChange: (value: numbe
             </TooltipTrigger>
           }
         />
-        <TooltipContent side='right'>
+        <TooltipContent side={side}>
           {t('tools.brushSizeShort', { size: roundedValue })}
         </TooltipContent>
       </Tooltip>
-      <PopoverContent side='right' align='center' sideOffset={8} className='w-48'>
+      <PopoverContent side={side} align='center' sideOffset={8} className='w-48'>
         <div className='flex items-center justify-between gap-3'>
           <PopoverTitle className='text-[11px]'>{t('tools.brushSize')}</PopoverTitle>
           <NumberField
@@ -256,7 +328,7 @@ function BrushSize({ value, onChange }: { value: number; onChange: (value: numbe
 
 /** The magic wand's options, as Photoshop's: its Tolerance, which the button shows, and
  * Contiguous and Anti-alias. */
-function WandOptions() {
+function WandOptions({ side }: { side: 'bottom' | 'right' }) {
   const { t } = useTranslation()
   const wand = useKoharuStore((state) => state.wand)
   const setWand = useKoharuStore((state) => state.setWand)
@@ -283,11 +355,11 @@ function WandOptions() {
             </TooltipTrigger>
           }
         />
-        <TooltipContent side='right'>
+        <TooltipContent side={side}>
           {t('tools.toleranceValue', { tolerance: wand.tolerance })}
         </TooltipContent>
       </Tooltip>
-      <PopoverContent side='right' align='center' sideOffset={8} className='w-52'>
+      <PopoverContent side={side} align='center' sideOffset={8} className='w-52'>
         <div className='flex items-center justify-between gap-3'>
           <PopoverTitle className='text-[11px]'>{t('tools.tolerance')}</PopoverTitle>
           <NumberField
@@ -341,7 +413,7 @@ function WandOptions() {
 
 /** The clone stamp's Aligned, as Photoshop's: on, every stroke keeps the first one's offset from
  * the source; off, each starts again from it. */
-function Aligned() {
+function Aligned({ side }: { side: 'bottom' | 'right' }) {
   const { t } = useTranslation()
   const aligned = useKoharuStore((state) => state.stamp.aligned)
   const setStamp = useKoharuStore((state) => state.setStamp)
@@ -360,7 +432,7 @@ function Aligned() {
       >
         <Link className='size-4' />
       </TooltipTrigger>
-      <TooltipContent side='right'>{t('tools.aligned')}</TooltipContent>
+      <TooltipContent side={side}>{t('tools.aligned')}</TooltipContent>
     </Tooltip>
   )
 }

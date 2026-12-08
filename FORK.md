@@ -109,6 +109,15 @@ Code: `components/editor/LayersHeader.tsx` and
   Settings' Advanced section, Settings shows the value an empty one stands
   for, as the detector loads it: the checkpoint's recommended threshold for
   text, and Koharu's own for sound effects. Upstream only says "default".
+- **The toolbar docks along the top** (`components/editor/ToolBar.tsx`,
+  `toolbarDock` in `lib/store.ts`, placed by `CanvasWorkspace.tsx`). A button
+  at the toolbar's end moves it between upstream's rail floating down the
+  canvas's left and a bar along the canvas's top, under the command bar, with
+  the tool options after the tools. Along the top it takes its own room, so
+  the canvas starts under it and a wide page, which fits the canvas from side
+  to side, isn't covered. Its popovers and tooltips open toward the canvas
+  (`side` on `ColorWell`). The choice is kept between sessions. Upstream has
+  the rail only.
 - **The Activity panel scrolls** (`components/editor/ActivityCenter.tsx`). Rows
   scroll under the title past a fixed height, so many failures don't grow the
   panel over the canvas. Since 0.116 upstream's panel collapses to its title;

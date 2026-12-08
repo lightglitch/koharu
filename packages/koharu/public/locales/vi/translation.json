@@ -832,6 +832,8 @@
     "decreaseBrushSize": "Giảm cỡ cọ",
     "decreaseTolerance": "Giảm dung sai",
     "direct_select": "Chọn trực tiếp",
+    "dockLeft": "Chuyển thanh công cụ sang trái",
+    "dockTop": "Chuyển thanh công cụ lên trên",
     "draw": "Cọ vẽ",
     "eraser": "Tẩy",
     "format_painter": "Sao chép định dạng",

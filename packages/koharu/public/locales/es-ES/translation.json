@@ -832,6 +832,8 @@
     "decreaseBrushSize": "Reducir tamaño del pincel",
     "decreaseTolerance": "Reducir tolerancia",
     "direct_select": "Selección directa",
+    "dockLeft": "Mover la barra de herramientas a la izquierda",
+    "dockTop": "Mover la barra de herramientas arriba",
     "draw": "Dibujar",
     "eraser": "Borrador",
     "format_painter": "Copiar formato",

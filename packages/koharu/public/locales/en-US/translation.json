@@ -832,6 +832,8 @@
     "decreaseBrushSize": "Decrease brush size",
     "decreaseTolerance": "Decrease tolerance",
     "direct_select": "Direct Selection",
+    "dockLeft": "Move toolbar to the left",
+    "dockTop": "Move toolbar to the top",
     "draw": "Brush",
     "eraser": "Eraser",
     "format_painter": "Format Painter",

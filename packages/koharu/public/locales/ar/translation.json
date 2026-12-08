@@ -832,6 +832,8 @@
     "decreaseBrushSize": "تقليل حجم الفرشاة",
     "decreaseTolerance": "تقليل التفاوت",
     "direct_select": "التحديد المباشر",
+    "dockLeft": "نقل شريط الأدوات إلى اليسار",
+    "dockTop": "نقل شريط الأدوات إلى الأعلى",
     "draw": "فرشاة",
     "eraser": "ممحاة",
     "format_painter": "ناسخ التنسيق",

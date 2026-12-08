@@ -832,6 +832,8 @@
     "decreaseBrushSize": "減少筆刷大小",
     "decreaseTolerance": "降低容許度",
     "direct_select": "直接選取",
+    "dockLeft": "將工具列移到左側",
+    "dockTop": "將工具列移到頂端",
     "draw": "繪圖",
     "eraser": "橡皮擦",
     "format_painter": "複製格式",

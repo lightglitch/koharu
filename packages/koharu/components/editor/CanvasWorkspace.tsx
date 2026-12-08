@@ -113,6 +113,7 @@ export function CanvasWorkspace() {
   useCanvasViewport(surface)
 
   useEffect(() => send(commands.setTool, tool), [tool])
+  const toolbarDock = useKoharuStore((state) => state.toolbarDock)
   // The canvas numbers the texts and outlines their frames while Story shows.
   const panel = useKoharuStore((state) => state.panel)
   const storyHover = useKoharuStore((state) => state.storyHover)
@@ -296,8 +297,10 @@ export function CanvasWorkspace() {
   return (
     <main className='relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-tl-2xl'>
       <CanvasCommandBar />
+      {/* Fork addition: along the top, the bar takes its own room, so the canvas starts under it. */}
+      {toolbarDock === 'top' && <ToolBar />}
       <div className='relative flex min-h-0 min-w-0 flex-1'>
-        <ToolBar />
+        {toolbarDock === 'left' && <ToolBar />}
         <div
           ref={surface}
           data-testid='canvas-viewport'

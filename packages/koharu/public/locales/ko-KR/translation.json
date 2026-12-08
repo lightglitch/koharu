@@ -832,6 +832,8 @@
     "decreaseBrushSize": "브러시 크기 줄이기",
     "decreaseTolerance": "허용치 줄이기",
     "direct_select": "직접 선택",
+    "dockLeft": "도구 모음을 왼쪽으로 이동",
+    "dockTop": "도구 모음을 위로 이동",
     "draw": "그리기",
     "eraser": "지우개",
     "format_painter": "서식 복사",

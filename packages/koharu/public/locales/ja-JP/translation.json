@@ -832,6 +832,8 @@
     "decreaseBrushSize": "ブラシサイズを縮小",
     "decreaseTolerance": "許容値を下げる",
     "direct_select": "パス選択",
+    "dockLeft": "ツールバーを左に移動",
+    "dockTop": "ツールバーを上に移動",
     "draw": "描画",
     "eraser": "消しゴム",
     "format_painter": "書式のコピー/貼り付け",

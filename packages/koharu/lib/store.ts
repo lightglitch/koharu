@@ -24,6 +24,8 @@ import type {
 } from '@koharu/ipc/protocol'
 
 export type CanvasTool = Tool
+/** Where the toolbar sits. */
+export type ToolbarDock = 'left' | 'top'
 export const MIN_BRUSH_DIAMETER = 1
 export function maxBrushDiameter(size: Size): number {
   // Assume that for all sizes below 2048 width, 128 is sufficient.
@@ -137,6 +139,8 @@ interface KoharuStore {
   original: boolean
   /** Whether the canvas shows its rulers, as Photoshop's View → Rulers. */
   rulers: boolean
+  /** Where the toolbar sits: floating down the canvas's left, or along its top. A fork addition. */
+  toolbarDock: ToolbarDock
   /** The grid over the page, and whether a drag snaps to it. */
   grid: Grid
   canvasColor: CanvasColor
@@ -161,6 +165,7 @@ interface KoharuStore {
   setSettingsOpen: (open: boolean) => void
   setOriginal: (original: boolean) => void
   setRulers: (rulers: boolean) => void
+  setToolbarDock: (toolbarDock: ToolbarDock) => void
   setGrid: (grid: Partial<Grid>) => void
   setCanvasColor: (color: CanvasColor) => void
   setCustomCanvasColor: (color: string) => void
@@ -205,6 +210,7 @@ export const useKoharuStore = create<KoharuStore>()(
       settingsOpen: false,
       original: false,
       rulers: false,
+      toolbarDock: 'left',
       grid: { shown: false, snap: true, every: 100, subdivisions: 4 },
       canvasColor: 'default',
       customCanvasColor: '#808080',
@@ -222,6 +228,7 @@ export const useKoharuStore = create<KoharuStore>()(
       setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
       setOriginal: (original) => set({ original }),
       setRulers: (rulers) => set({ rulers }),
+      setToolbarDock: (toolbarDock) => set({ toolbarDock }),
       setGrid: (grid) => set((state) => ({ grid: { ...state.grid, ...grid } })),
       setCanvasColor: (canvasColor) => set({ canvasColor }),
       setCustomCanvasColor: (customCanvasColor) => set({ customCanvasColor }),
@@ -258,6 +265,7 @@ export const useKoharuStore = create<KoharuStore>()(
         wand,
         stamp,
         rulers,
+        toolbarDock,
         grid,
         canvasColor,
         customCanvasColor,
@@ -271,6 +279,7 @@ export const useKoharuStore = create<KoharuStore>()(
         wand,
         stamp,
         rulers,
+        toolbarDock,
         grid,
         canvasColor,
         customCanvasColor,

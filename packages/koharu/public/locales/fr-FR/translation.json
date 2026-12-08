@@ -832,6 +832,8 @@
     "decreaseBrushSize": "Réduire la taille du pinceau",
     "decreaseTolerance": "Réduire la tolérance",
     "direct_select": "Sélection directe",
+    "dockLeft": "Placer la barre d’outils à gauche",
+    "dockTop": "Placer la barre d’outils en haut",
     "draw": "Pinceau",
     "eraser": "Gomme",
     "format_painter": "Reproduire la mise en forme",

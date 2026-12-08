@@ -20,6 +20,8 @@ type ColorWellProps = {
   /** Drawn over a bar of the colour in place of a swatch, as Word's font colour button draws an A,
    * so wells side by side say what each colours. */
   glyph?: ReactNode
+  /** Where its picker opens: beside the tool rail, or under the toolbar along the canvas's top. */
+  side?: 'bottom' | 'right'
 } & (
   | {
       value: string
@@ -42,6 +44,7 @@ export function ColorWell(props: ColorWellProps) {
     disabled = false,
     allowTransparent = false,
     glyph,
+    side = 'right',
   } = props
   const [draft, setDraft] = useState(value ?? '#000000')
   const [transparent, setTransparent] = useState(value === null)
@@ -129,11 +132,9 @@ export function ColorWell(props: ColorWellProps) {
           )}
         </TooltipTrigger>
         {/* Beside the tool rail's tools, as theirs are. */}
-        <TooltipContent side={size === 'sm' ? undefined : 'right'}>
-          {accessibleLabel}
-        </TooltipContent>
+        <TooltipContent side={size === 'sm' ? undefined : side}>{accessibleLabel}</TooltipContent>
       </Tooltip>
-      <PopoverContent side='right' align='start' className='w-60 p-3'>
+      <PopoverContent side={side} align='start' className='w-60 p-3'>
         <div>
           <HexColorPicker
             color={draft}
