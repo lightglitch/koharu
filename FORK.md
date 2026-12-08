@@ -89,8 +89,8 @@ Code: `components/editor/LayersHeader.tsx` and
 - **Reprocess one text block.** A hover button on a block row runs
   `runPipeline({ blocks: [id] }, ['recognize', 'translate'])`. It is hidden while
   a run is active and on locked blocks.
-- **Show or hide every layer.** A header toggle covers the whole layer tree and
-  skips locked layers. The page artwork isn't a layer, so it stays visible for
+- **Show or hide every layer.** A header toggle covers the whole layer tree,
+  locked layers too, since showing or hiding takes no lock, as in Photoshop. The page artwork isn't a layer, so it stays visible for
   comparing against the original.
 - **Delete every text layer.** A header button, after a confirmation with the
   count, deletes the unlocked text in one edit, so one Undo restores it.
@@ -102,10 +102,6 @@ Code: `components/editor/LayersHeader.tsx` and
 
 ### Interface (`packages/koharu`)
 
-- **The browser context menu over selectable text** (`preventBrowserMenu` in
-  `app/providers.tsx`). Upstream hides the menu everywhere but text fields; the
-  fork keeps it over `.select-text` too, so native Copy still works there, and
-  everywhere in development builds, for Inspect.
 - **Detection thresholds show their defaults** (`PipelinePreferences.tsx`, the
   `detector_thresholds` command in `commands/preferences.rs`,
   `Detector::thresholds` in `koharu-pipeline`, `default_thresholds` in
@@ -544,6 +540,9 @@ vcpkg plus the variables above on Windows.
 
 These went upstream from the fork or were made unnecessary by upstream:
 
+- the browser's right-click menu over selectable text, for native Copy
+  (upstream 0.117 shows it everywhere, without Back, Forward, Print and View
+  page source; the fork's `preventBrowserMenu` was dropped);
 - CBZ pages as JPEG or WebP, and their format chosen in a dialog before the
   CBZ is written (upstream 0.102, `ImageFormat`; the fork's `PageEncoding`
   and `ExportCbzDialog` were dropped);

@@ -3,9 +3,9 @@ import { createElement, StrictMode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Providers from '@/app/providers'
-import { useProject } from '@/lib/queries'
+import { usePageStory, useProject } from '@/lib/queries'
 import { useKoharuStore } from '@/lib/store'
-import { commands, events, type Preferences } from '@koharu/ipc/protocol'
+import { commands, events, type Change, type Page, type Preferences } from '@koharu/ipc/protocol'
 
 vi.mock('@tauri-apps/api/core', () => ({
   Channel: class {},
@@ -91,32 +91,6 @@ describe('Tauri runtime', () => {
     view.unmount()
   })
 
-  it('suppresses the browser context menu except over editable or selectable text', async () => {
-    const view = render(createElement(Providers, null, createElement('div')))
-    await waitFor(() => expect(commands.getPipelineEvents).toHaveBeenCalledTimes(1))
-    const opensMenu = (element: Element) =>
-      element.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
-
-    const surface = document.createElement('div')
-    const field = document.createElement('input')
-    const selectable = document.createElement('p')
-    selectable.className = 'select-text'
-    const inside = document.createElement('strong')
-    selectable.append(inside)
-    document.body.append(surface, field, selectable)
-
-    expect(opensMenu(surface)).toBe(false)
-    expect(opensMenu(field)).toBe(true)
-    expect(opensMenu(inside)).toBe(true)
-
-    view.unmount()
-    // The listener must not outlive the provider.
-    expect(opensMenu(surface)).toBe(true)
-    surface.remove()
-    field.remove()
-    selectable.remove()
-  })
-
   it('applies the canvas and download events directly to the store', async () => {
     useKoharuStore.setState({ downloads: {} })
     const view = render(createElement(Providers, null, createElement('div')))
@@ -143,6 +117,45 @@ describe('Tauri runtime', () => {
     act(() => tell('project', 'Book'))
 
     expect(await screen.findByText('Book')).toBeInTheDocument()
+    view.unmount()
+  })
+
+  it("drops a page's first Story read that started before a change named the page", async () => {
+    desktop(() => 'Book')
+    const page = (width: number): Page => ({
+      id: 'a',
+      size: { width, height: 100 },
+      background: null,
+      layers: [],
+    })
+    const stale = Promise.withResolvers<Page>()
+    let reads = 0
+    vi.mocked(commands.query).mockImplementation(async (request) => {
+      if (request.query === 'get_page') return ++reads === 1 ? stale.promise : page(150)
+      if (request.query === 'get_story') return []
+      if (request.query === 'get_project') return { id: 'book', version: '1', meta: {}, pages: [] }
+      return { current: 0, steps: [] }
+    })
+    function Probe() {
+      return createElement('span', null, usePageStory('a').data?.page.size.width ?? 'Loading')
+    }
+    const view = render(createElement(Providers, null, createElement(Probe)))
+    await waitFor(() => expect(reads).toBe(1))
+
+    act(() =>
+      tell('change', {
+        revision: '2',
+        created: [],
+        layers: [],
+        history: { current: 1, steps: ['resize'] },
+        pages: { added: [], changed: ['a'], removed: [], reordered: false },
+      } satisfies Change),
+    )
+    expect(await screen.findByText('150')).toBeInTheDocument()
+    await act(async () => stale.resolve(page(100)))
+
+    expect(screen.getByText('150')).toBeInTheDocument()
+    expect(reads).toBe(2)
     view.unmount()
   })
 })

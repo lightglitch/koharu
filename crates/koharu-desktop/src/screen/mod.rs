@@ -28,6 +28,7 @@ use std::{
 
 use anyhow::{Context as _, Result};
 use image::{DynamicImage, RgbaImage, codecs::jpeg::JpegEncoder, imageops::FilterType};
+use indoc::indoc;
 use koharu_canvas::{
     Brush, Camera, Canvas, Colors, Effect, Facing, Grid, Rect, RubyEdit, Snapshot, Stamp, Story,
     Tool, Typed, Vec2, Wand,
@@ -208,13 +209,20 @@ impl Screen {
         });
     }
 
-    /// Commits typing, as leaving its page does.
-    pub fn finish_typing(&self, app: Arc<App>) {
+    /// Commits typing, as leaving its page does, and returns once the commit
+    /// is in the project.
+    pub async fn finish_typing(&self, app: Arc<App>) {
         self.answer(app, |main| {
             main.canvas
                 .as_mut()
                 .map_or_else(Vec::new, Canvas::finish_typing)
         });
+        // Changes run in the order asked, so this one runs after the commit.
+        let (done, finished) = oneshot::channel();
+        self.change(move |_| {
+            let _ = done.send(());
+        });
+        let _ = finished.await;
     }
 
     /// Styles what's being typed, as the type bar asks: the selected
@@ -570,6 +578,21 @@ impl Main {
     }
 
     fn set_canvas(&mut self, canvas: Option<Canvas>) {
+        // Typing commits into the canvas's own project, which may have closed.
+        // The same project shown again has lost its pages, and the text too.
+        if let Some(old) = &mut self.canvas
+            && canvas
+                .as_ref()
+                .is_none_or(|new| !Arc::ptr_eq(new.session(), old.session()))
+        {
+            for effect in old.finish_typing() {
+                if let Effect::Edit(edit) = effect
+                    && let Err(error) = old.session().lock().apply(edit)
+                {
+                    tracing::error!("failed to commit the canvas's typing: {error:#}");
+                }
+            }
+        }
         let (viewport, scale, settings) = (self.physical_viewport(), self.scale(), self.settings);
         self.canvas = canvas.map(|mut canvas| {
             canvas.set_viewport(viewport, scale);
@@ -1036,9 +1059,21 @@ fn add_webview(window: &tauri::Window<CefRuntime>, url: WebviewUrl, shared: bool
         // The app's window opens no DevTools window, debug builds' Ctrl+Shift+I included;
         // their DevTools protocol on port 4000 is the runtime's, and stays.
         .devtools(false)
-        .on_page_load(|_, payload| {
-            if payload.event() == PageLoadEvent::Started {
-                focus_page();
+        // The interface is the app's window, not a browser tab, so it applies no
+        // browser zoom. Chromium zooms on any Ctrl+wheel the page doesn't cancel,
+        // and CEF offers no way to turn that off, so the page cancels each one
+        // from before its own scripts run. Its Ctrl+wheel handlers still get them.
+        .initialization_script(indoc! {"
+            addEventListener('wheel', (event) => {
+              if (event.ctrlKey) event.preventDefault()
+            }, { capture: true, passive: false })
+        "})
+        .on_page_load(|webview, payload| match payload.event() {
+            PageLoadEvent::Started => focus_page(),
+            // The canvas places itself by the page's CSS pixels at the window's
+            // scale, so a zoom Chromium kept in the profile would shrink it.
+            PageLoadEvent::Finished => {
+                let _ = webview.set_zoom(1.0);
             }
         })
         // The runtime makes the render handler, which gives the window its
@@ -1144,6 +1179,8 @@ pub fn on_window_event(app: &Arc<App>, label: &str, window: Arc<dyn Window>, eve
         // The surface holds the window, which must go before the runtime
         // lets it go, and CEF's browser goes before CEF does.
         WindowEvent::Destroyed => {
+            // As Koharu quits, what's typed goes into the project.
+            with(|main| main.set_canvas(None));
             // Fork addition: the wheel's controller goes while COM still
             // answers; see `wheel::close`.
             crate::wheel::close();

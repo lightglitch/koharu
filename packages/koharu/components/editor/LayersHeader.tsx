@@ -40,14 +40,15 @@ export function LayersHeader({
 }) {
   const { t } = useTranslation()
   const [confirmingDelete, setConfirmingDelete] = useState(false)
-  // The scene refuses an edit to a locked layer or anything inside one, and one refusal fails the
-  // whole edit, so page-wide actions leave those layers alone.
-  const unlocked = walkLayers(layers).filter((placed) => !isLockedLayer(placed))
+  // Showing or hiding takes no lock, as in Photoshop. Any other edit to a locked layer or anything
+  // inside one is refused, and one refusal fails the whole edit, so deleting leaves those alone.
+  const placed = walkLayers(layers)
+  const unlocked = placed.filter((each) => !isLockedLayer(each))
 
   // A container stays visible while its children are hidden, so counting one would keep the page
   // from ever reading as hidden. Containers are still written to: one left hidden keeps its
   // children off the canvas however visible they are.
-  const anyVisible = unlocked.some(({ layer }) => !isContainer(layer) && layer.visible)
+  const anyVisible = placed.some(({ layer }) => !isContainer(layer) && layer.visible)
   const toggleLabel = anyVisible ? t('layers.hideAll') : t('layers.showAll')
 
   const texts = unlocked
@@ -101,13 +102,13 @@ export function LayersHeader({
             <Button
               variant='ghost'
               size='icon-xs'
-              disabled={unlocked.length === 0}
+              disabled={placed.length === 0}
               aria-label={toggleLabel}
               className='shadow-none'
               onClick={() =>
                 send(
                   setVisibility,
-                  unlocked.map(({ layer }) => layer.id),
+                  placed.map(({ layer }) => layer.id),
                   !anyVisible,
                   null,
                 )

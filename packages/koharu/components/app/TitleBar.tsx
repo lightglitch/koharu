@@ -14,6 +14,7 @@ import { checkForUpdates } from '@/components/app/Updater'
 import { useMacOS, WindowControls } from '@/components/app/WindowChrome'
 import { Choice } from '@/components/controls/Choice'
 import { zoomStep } from '@/components/editor/CanvasWorkspace'
+import { removableLayers } from '@/lib/document'
 import { exportProgressChannel } from '@/lib/exportProgress'
 import { exportMetadata, hasMetadata, useImportMetadata } from '@/lib/metadata'
 import {
@@ -283,7 +284,9 @@ export function TitleBar() {
                 <KeyShortcut shortcut='selectAll' />
               </MenubarItem>
               <MenubarItem
-                disabled={!editing || selectedLayers.length === 0}
+                disabled={
+                  !editing || removableLayers(page?.layers ?? [], selectedLayers).length === 0
+                }
                 variant='destructive'
                 onClick={() => send(deleteSelection, selectedLayers, page?.layers ?? [])}
               >
