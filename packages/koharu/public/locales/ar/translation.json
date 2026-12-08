@@ -401,7 +401,7 @@
     "discard": "تجاهل",
     "draft": "قرأها نموذج الوكيل من الملف. راجع الحقول وصحّح الخطأ ثم طبّقها.",
     "dropped": "أُهملت {{count}} من عناصر ComicInfo",
-    "dropped_one": "أُهمل عنصر واحد من ComicInfo",
+    "dropped_one": "أُهمل {{count}} عنصر من ComicInfo",
     "dropped_other": "أُهملت {{count}} من عناصر ComicInfo",
     "empty": "لا توجد بيانات وصفية لهذا الكتاب بعد. استورد ملف ComicInfo.xml أو ملف JSON أو نصي، أو املأ الحقول؛ ويتضمنها تصدير CBZ كملف ComicInfo.xml.",
     "export": "تصدير ComicInfo.xml…",

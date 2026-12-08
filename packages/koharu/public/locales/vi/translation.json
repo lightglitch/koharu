@@ -19,7 +19,6 @@
     "loadingPages": "Đã tải {{loaded}}/{{total}} trang",
     "modelDownload": "Tải mô hình",
     "processing": "Đang xử lý",
-    "processingFailed": "Xử lý thất bại.",
     "stop": "Dừng",
     "timeLeft": "còn khoảng {{time}}",
     "title": "Hoạt động",
@@ -402,6 +401,7 @@
     "discard": "Bỏ",
     "draft": "Do mô hình của tác tử đọc từ tệp. Hãy kiểm tra các trường, sửa chỗ sai rồi áp dụng.",
     "dropped": "Đã bỏ qua {{count}} phần tử ComicInfo",
+    "dropped_one": "Đã bỏ qua {{count}} phần tử ComicInfo",
     "dropped_other": "Đã bỏ qua {{count}} phần tử ComicInfo",
     "empty": "Sách này chưa có siêu dữ liệu. Hãy nhập ComicInfo.xml, tệp JSON hoặc văn bản, hoặc điền các trường; khi xuất CBZ, chúng được kèm thành ComicInfo.xml.",
     "export": "Xuất ComicInfo.xml…",
@@ -874,6 +874,7 @@
   "validation": {
     "busy_background": "Nằm trên nền hình rối; có thể cần viền",
     "flaggedPages": "Kiểm tra đã đánh dấu {{count}} trang",
+    "flaggedPages_one": "Kiểm tra đã đánh dấu 1 trang",
     "flaggedPages_other": "Kiểm tra đã đánh dấu {{count}} trang",
     "low_contrast": "Khó đọc (độ tương phản {{contrast}}:1); có thể cần viền",
     "off_page": "Tràn ra ngoài trang",
